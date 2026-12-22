@@ -1,0 +1,2560 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="DayRank RPG">
+  <meta name="theme-color" content="#fdfbf7">
+  <title>DayRank RPG - ゲーム風タスク＆手帳管理</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&family=Yomogi&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+            hand: ['"Yomogi"', '"Noto Sans JP"', 'cursive'],
+          },
+          colors: {
+            cream: {
+              50: '#fdfbf7',
+              100: '#f7f2e7',
+              200: '#ede4d1',
+              300: '#dfd2b8',
+            },
+            ink: {
+              900: '#2d2926',
+              700: '#4a433d',
+              500: '#786e65',
+              300: '#b0a69c',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f4efe4;
+      color: #2d2926;
+      background-image: radial-gradient(#d8cfbe 0.8px, transparent 0.8px);
+      background-size: 20px 20px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Cozy notebook scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #c9beaa; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #a89b84; }
+
+    /* Rank Badge Styles */
+    .rank-S { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; box-shadow: 0 3px 10px rgba(234,88,12,0.28); }
+    .rank-A { background: linear-gradient(135deg, #6366f1, #4338ca); color: #fff; box-shadow: 0 3px 10px rgba(79,70,229,0.25); }
+    .rank-B { background: linear-gradient(135deg, #10b981, #047857); color: #fff; box-shadow: 0 3px 10px rgba(16,185,129,0.25); }
+    .rank-C { background: linear-gradient(135deg, #78716c, #57534e); color: #fff; }
+    .rank-none { background-color: #e9e1d2; color: #6c6258; border: 1px dashed #c4b8a3; }
+
+    /* Hand-drawn Pencil Strikethrough Effect */
+    .pencil-text {
+      position: relative;
+      display: inline-block;
+      transition: color 0.35s ease;
+    }
+    .pencil-line {
+      position: absolute;
+      left: -3px;
+      right: -3px;
+      top: 52%;
+      transform: translateY(-50%);
+      height: 12px;
+      width: calc(100% + 6px);
+      pointer-events: none;
+      overflow: visible;
+    }
+    .pencil-path {
+      stroke: #47423e;
+      stroke-width: 2.3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      stroke-dasharray: 420;
+      stroke-dashoffset: 420;
+      transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      opacity: 0.85;
+    }
+    .is-done .pencil-text {
+      color: #8c847d;
+    }
+    .is-done .pencil-path {
+      stroke-dashoffset: 0;
+    }
+
+    /* Cozy card paper feel */
+    .paper-card {
+      background-color: #fdfbf7;
+      border: 1px solid #e2d9c6;
+      box-shadow: 0 2px 0 #e6decb, 0 6px 18px rgba(45, 41, 38, 0.04);
+    }
+
+    /* Notebook ruled lines for timeline */
+    .notebook-paper {
+      background-color: #fffdf9;
+      background-image: linear-gradient(to right, rgba(226, 217, 198, 0.45) 1px, transparent 1px);
+      background-size: 64px 100%;
+    }
+
+    /* Subtle Avatar Float Animation */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .avatar-float {
+      animation: floatSlow 3.6s ease-in-out infinite;
+    }
+
+    /* Celebration pulse for Rank S / Level Up */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .view-panel {
+      animation: popIn 0.22s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ================= FIXED TOP PROGRESS HEADER ================= -->
+  <header class="sticky top-0 z-40 bg-cream-50/95 backdrop-blur-md border-b border-cream-300 shadow-sm h-16 flex items-center px-3 sm:px-5 gap-3 sm:gap-5">
+    <!-- Left Logo (aligned with sidebar) -->
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow font-extrabold text-sm tracking-tight border-b-2 border-amber-700">
+        DR
+      </div>
+      <div class="hidden md:block leading-tight">
+        <div class="text-sm font-extrabold text-ink-900">DayRank RPG</div>
+        <div class="text-[10px] font-semibold text-ink-500">冒険者の手帳タスク管理</div>
+      </div>
+    </div>
+
+    <!-- Center: Player Level / XP & Today's Progress -->
+    <div class="flex-1 flex items-center gap-3 sm:gap-6 min-w-0">
+      <!-- Level & XP Bar -->
+      <div class="hidden sm:flex items-center gap-2.5 min-w-[165px] max-w-[220px] flex-1">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex flex-col items-center justify-center leading-none shadow-sm border-b-2 border-indigo-800 shrink-0">
+          <span class="text-[9px] font-bold opacity-80">LV</span>
+          <span id="headerLevel" class="text-sm font-extrabold">1</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex justify-between text-[10px] font-bold text-ink-700 mb-0.5">
+            <span>EXP</span>
+            <span id="headerXpText">0 / 100</span>
+          </div>
+          <div class="h-2 bg-cream-200 rounded-full overflow-hidden border border-cream-300">
+            <div id="headerXpBar" class="h-full bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Today's Quest Progress Bar -->
+      <div class="flex-1 min-w-[110px] max-w-[260px]">
+        <div class="flex justify-between text-[10px] sm:text-[11px] font-bold text-ink-700 mb-0.5">
+          <span class="truncate">今日の達成度</span>
+          <span id="headerProgressText" class="text-emerald-700 shrink-0 ml-1">0% (0/0)</span>
+        </div>
+        <div class="h-2.5 bg-cream-200 rounded-full overflow-hidden border border-cream-300">
+          <div id="headerProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Controls: Date Switcher, Rank Badge, Backup -->
+    <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+      <!-- Date Switcher -->
+      <div class="hidden lg:flex items-center bg-cream-100 rounded-xl p-0.5 border border-cream-300">
+        <button id="prevDayBtn" type="button" class="p-1.5 rounded-lg hover:bg-white text-ink-700 transition" title="前日">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <input id="currentDateInput" type="date" class="bg-transparent text-xs font-bold text-ink-900 px-1 focus:outline-none cursor-pointer w-[112px]">
+        <button id="todayBtn" type="button" class="text-[10px] font-bold px-2 py-1 rounded-md bg-amber-100 text-amber-800 hover:bg-amber-200 transition">今日</button>
+        <button id="nextDayBtn" type="button" class="p-1.5 rounded-lg hover:bg-white text-ink-700 transition" title="翌日">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <!-- Current Day Rank Badge -->
+      <button id="headerRankBadge" type="button" title="今日の振り返り＆ランク決定へ" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-extrabold transition hover:opacity-90 flex items-center gap-1 rank-none shrink-0">
+        <span class="hidden sm:inline opacity-80 text-[10px]">RANK</span>
+        <span id="headerRankText">未決定</span>
+      </button>
+
+      <!-- Profile / Setup Button -->
+      <button id="openSetupModalBtn" type="button" title="プロフィール・初期設定" class="px-2.5 py-1.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-ink-700 border border-cream-300 text-xs font-bold transition flex items-center gap-1 shrink-0">
+        <span>👤</span>
+        <span id="headerUserName" class="hidden sm:inline max-w-[80px] truncate">あなた</span>
+      </button>
+
+      <!-- Cloud Sync Status Indicator -->
+      <div id="syncStatusBadge" title="クラウド同期ステータス" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-cream-100 border border-cream-300 text-[10px] font-bold text-ink-500 shrink-0">
+        <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="syncText">接続中</span>
+      </div>
+
+      <!-- Backup Button -->
+      <button id="openBackupModalBtn" type="button" title="データのエクスポート / インポート" class="p-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-ink-700 border border-cream-300 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= APP BODY: LEFT SIDEBAR + MAIN ================= -->
+  <div class="flex-1 flex min-h-[calc(100vh-4rem)]">
+
+    <!-- Fixed LEFT Vertical Icon Sidebar -->
+    <aside class="w-16 sm:w-20 bg-cream-50 border-r border-cream-300 flex flex-col items-center py-3 gap-1.5 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto shrink-0 z-30">
+      <!-- Core Navigation -->
+      <button data-nav="home" title="ホーム（アバター）" class="nav-btn w-12 sm:w-14 py-2 rounded-2xl flex flex-col items-center gap-0.5 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="text-[10px] font-bold">ホーム</span>
+      </button>
+
+      <button data-nav="today" title="今日ページ" class="nav-btn w-12 sm:w-14 py-2 rounded-2xl flex flex-col items-center gap-0.5 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[10px] font-bold">今日</span>
+      </button>
+
+      <button data-nav="planner" title="時間管理（手帳ビュー）" class="nav-btn w-12 sm:w-14 py-2 rounded-2xl flex flex-col items-center gap-0.5 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[10px] font-bold">時間管理</span>
+      </button>
+
+      <div class="w-9 border-t border-cream-300 my-1"></div>
+      <span class="text-[9px] font-bold text-ink-300 tracking-wider">カテゴリ</span>
+
+      <!-- Category Icons Container -->
+      <div id="sidebarCategories" class="flex flex-col items-center gap-1.5 w-full">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Manage Categories Button -->
+      <button id="openCatManagerBtn" type="button" title="カテゴリの追加・編集" class="w-12 sm:w-14 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-ink-500 hover:text-amber-700 hover:bg-amber-50 border border-dashed border-cream-300 transition mt-0.5">
+        <span class="text-xs font-extrabold leading-none">＋</span>
+        <span class="text-[8px] font-bold">編集</span>
+      </button>
+
+      <div class="w-9 border-t border-cream-300 my-1"></div>
+
+      <!-- History Icon -->
+      <button data-nav="history" title="ランク履歴" class="nav-btn w-12 sm:w-14 py-2 rounded-2xl flex flex-col items-center gap-0.5 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span class="text-[10px] font-bold">履歴</span>
+      </button>
+    </aside>
+
+    <!-- Main Dynamic Workspace -->
+    <main class="flex-1 min-w-0 p-3 sm:p-5 lg:p-6 overflow-x-hidden">
+      <!-- Mobile Date Switcher (shown below lg) -->
+      <div class="lg:hidden flex items-center justify-between bg-cream-50 border border-cream-300 rounded-xl px-2 py-1.5 mb-4 shadow-sm">
+        <button id="prevDayBtnMobile" type="button" class="p-1.5 rounded-lg hover:bg-cream-200 text-ink-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <div class="flex items-center gap-2">
+          <input id="currentDateInputMobile" type="date" class="bg-transparent text-xs font-bold text-ink-900 focus:outline-none">
+          <button id="todayBtnMobile" type="button" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">今日</button>
+        </div>
+        <button id="nextDayBtnMobile" type="button" class="p-1.5 rounded-lg hover:bg-cream-200 text-ink-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <!-- ================= VIEW 1: HOME (AVATAR HUB) ================= -->
+      <section id="view-home" class="view-panel max-w-5xl mx-auto space-y-5">
+        <!-- Center Stage Cozy Room Card -->
+        <div id="avatarStageCard" class="paper-card rounded-3xl p-5 sm:p-8 relative overflow-hidden">
+          <!-- Decorative subtle corner banner -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4 relative z-10">
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-200">
+                冒険者の部屋
+              </span>
+              <span id="homeTitleBadge" class="text-xs font-bold text-ink-500">Lv.1 見習いプランナー</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="homeBgBadge" class="px-2.5 py-1.5 rounded-xl bg-white/85 backdrop-blur-sm border border-cream-300 text-[11px] font-bold text-ink-700 shadow-sm">
+                🌍 今日の世界の景色: -
+              </span>
+              <button id="shuffleBgBtn" type="button" title="景色をシャッフル" class="px-2.5 py-1.5 rounded-xl bg-white/85 hover:bg-white border border-cream-300 text-[11px] font-bold text-ink-700 shadow-sm transition">
+                🔀 シャッフル
+              </button>
+              <button id="autoBgBtn" type="button" title="日替わり自動へ戻す" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-[11px] font-bold text-amber-900 shadow-sm transition">
+                ↺ 自動
+              </button>
+              <button id="openAvatarModalBtn" type="button" class="px-3.5 py-2 rounded-xl bg-ink-900 hover:bg-ink-700 text-cream-50 text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                アバターを編集
+              </button>
+            </div>
+          </div>
+
+          <!-- World Scenic Background Layer -->
+          <div id="homeWorldBg" class="absolute inset-0 z-0 pointer-events-none opacity-90"></div>
+          <div class="absolute inset-0 z-0 pointer-events-none bg-gradient-to-b from-cream-50/45 via-transparent to-cream-50/65"></div>
+
+          <!-- Speech Bubble + Custom SVG Avatar -->
+          <div class="flex flex-col items-center justify-center relative z-10 py-2">
+            <!-- Dynamic Speech Bubble -->
+            <div class="relative bg-white border-2 border-cream-300 rounded-2xl px-5 py-2.5 shadow-sm mb-3 max-w-md text-center">
+              <p id="avatarSpeechText" class="text-sm font-hand font-bold text-ink-900">今日も一歩ずつ、クエストを進めていこう！</p>
+              <div class="w-3.5 h-3.5 bg-white border-b-2 border-r-2 border-cream-300 rotate-45 absolute -bottom-2 left-1/2 -translate-x-1/2"></div>
+            </div>
+
+            <!-- Avatar Canvas -->
+            <div id="avatarMount" class="w-52 h-52 sm:w-60 sm:h-60 flex items-center justify-center avatar-float">
+              <!-- SVG rendered by JS -->
+            </div>
+
+            <!-- Quick Action Buttons -->
+            <div class="mt-4 flex flex-wrap justify-center gap-2.5">
+              <button data-jump-nav="today" class="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow border-b-2 border-emerald-800 transition">
+                今日のタスクへ →
+              </button>
+              <button data-jump-nav="planner" class="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow border-b-2 border-indigo-800 transition">
+                手帳タイムラインを開く
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RPG Status Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="paper-card rounded-2xl p-4 flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl shrink-0">🔥</div>
+            <div>
+              <p class="text-[11px] font-bold text-ink-500">連続記録</p>
+              <p id="statStreak" class="text-xl font-extrabold text-ink-900">0日</p>
+            </div>
+          </div>
+          <div class="paper-card rounded-2xl p-4 flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl shrink-0">✅</div>
+            <div>
+              <p class="text-[11px] font-bold text-ink-500">累計クリア</p>
+              <p id="statTotalDone" class="text-xl font-extrabold text-ink-900">0件</p>
+            </div>
+          </div>
+          <div class="paper-card rounded-2xl p-4 flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center text-xl shrink-0">🏆</div>
+            <div>
+              <p class="text-[11px] font-bold text-ink-500">Sランク獲得</p>
+              <p id="statRankS" class="text-xl font-extrabold text-ink-900">0回</p>
+            </div>
+          </div>
+          <div class="paper-card rounded-2xl p-4 flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-xl shrink-0">✨</div>
+            <div>
+              <p class="text-[11px] font-bold text-ink-500">残りクエスト</p>
+              <p id="statRemainingToday" class="text-xl font-extrabold text-ink-900">0件</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Home Category Overview Grid -->
+        <div class="paper-card rounded-3xl p-5">
+          <h2 class="text-sm font-extrabold text-ink-900 mb-3 flex items-center gap-2">
+            <span>📚</span> カテゴリ別クエスト進行状況
+          </h2>
+          <div id="homeCategoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 2: TODAY (DAILY TASKS & RANK) ================= -->
+      <section id="view-today" class="view-panel hidden max-w-4xl mx-auto space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold text-ink-900 flex items-center gap-2">
+              <span>📋</span> 今日のタスク＆ランク評価
+            </h1>
+            <p id="todayDateLabel" class="text-xs font-semibold text-ink-500 mt-0.5"></p>
+          </div>
+          <button data-jump-nav="planner" class="px-3.5 py-2 rounded-xl bg-cream-50 hover:bg-cream-200 border border-cream-300 text-xs font-bold text-ink-700 transition">
+            時間管理手帳で見る →
+          </button>
+        </div>
+
+        <!-- Quick Add Task -->
+        <div class="paper-card rounded-2xl p-4">
+          <form id="todayAddTaskForm" class="flex flex-col sm:flex-row gap-2.5">
+            <input id="todayTaskTitle" type="text" required placeholder="新しいタスクを鉛筆で書き込む..." class="flex-1 px-4 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-amber-400 text-sm">
+            <select id="todayTaskCategory" class="px-3 py-2.5 rounded-xl bg-white border border-cream-300 text-sm font-bold text-ink-700 focus:outline-none"></select>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm border-b-2 border-emerald-800 transition whitespace-nowrap">
+              ＋ 追加
+            </button>
+          </form>
+        </div>
+
+        <!-- Category Filter Chips -->
+        <div id="todayCategoryFilters" class="flex flex-wrap gap-1.5">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Task List Card -->
+        <div class="paper-card rounded-2xl overflow-hidden">
+          <div id="todayTaskList" class="divide-y divide-cream-200">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Daily Reflection & Rank Evaluation Panel -->
+        <div id="rankEvaluationPanel" class="paper-card rounded-3xl p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-extrabold text-ink-900">1日の振り返り＆ランク決定</h2>
+              <p class="text-xs text-ink-500 mt-0.5">完了率を参考に、今日の総合ランクを決定しましょう。SランクはボーナスXP獲得！</p>
+            </div>
+            <span id="suggestedRankBadge" class="text-xs font-extrabold px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+              自動おすすめ: -
+            </span>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 sm:gap-3 mb-4">
+            <button type="button" data-rank="S" class="rank-select-btn p-3 sm:p-4 rounded-2xl border-2 border-cream-300 bg-white hover:border-amber-400 transition flex flex-col items-center gap-0.5">
+              <span class="text-2xl font-black text-amber-500">S</span>
+              <span class="text-[11px] font-bold text-ink-500">伝説の一日</span>
+            </button>
+            <button type="button" data-rank="A" class="rank-select-btn p-3 sm:p-4 rounded-2xl border-2 border-cream-300 bg-white hover:border-indigo-400 transition flex flex-col items-center gap-0.5">
+              <span class="text-2xl font-black text-indigo-600">A</span>
+              <span class="text-[11px] font-bold text-ink-500">大成功</span>
+            </button>
+            <button type="button" data-rank="B" class="rank-select-btn p-3 sm:p-4 rounded-2xl border-2 border-cream-300 bg-white hover:border-emerald-400 transition flex flex-col items-center gap-0.5">
+              <span class="text-2xl font-black text-emerald-600">B</span>
+              <span class="text-[11px] font-bold text-ink-500">よく頑張った</span>
+            </button>
+            <button type="button" data-rank="C" class="rank-select-btn p-3 sm:p-4 rounded-2xl border-2 border-cream-300 bg-white hover:border-stone-400 transition flex flex-col items-center gap-0.5">
+              <span class="text-2xl font-black text-stone-500">C</span>
+              <span class="text-[11px] font-bold text-ink-500">明日に期待</span>
+            </button>
+          </div>
+
+          <textarea id="dailyReviewNote" rows="2" placeholder="今日できたこと、気づき、明日への一言メモ..." class="w-full px-4 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-amber-400 text-sm resize-none font-hand"></textarea>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <button id="clearRankBtn" type="button" class="text-xs font-bold text-ink-500 hover:text-rose-600 px-2 py-1">評価をクリア</button>
+            <button id="saveReviewBtn" type="button" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-extrabold shadow border-b-2 border-amber-700 transition">
+              ランクを決定＆記録する
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 3: PLANNER / NOTEBOOK SPLIT VIEW ================= -->
+      <section id="view-planner" class="view-panel hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold text-ink-900 flex items-center gap-2">
+              <span>📖</span> 時間管理手帳（6:00 〜 24:00）
+            </h1>
+            <p class="text-xs text-ink-500">左の時間枠をクリックしてブロック追加。右のタスクから「タイムラインへ配置」もできます。</p>
+          </div>
+          <button id="openTbModalBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow border-b-2 border-indigo-800 transition">
+            ＋ 時間ブロックを追加
+          </button>
+        </div>
+
+        <!-- Split Screen Layout: Left 60% Timeline / Right 40% Today's Tasks -->
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-4 items-start">
+          <!-- LEFT PANE (3/5 = 60%): Paper Notebook Vertical Timeline -->
+          <div class="lg:col-span-3 paper-card rounded-2xl overflow-hidden">
+            <div class="px-4 py-2.5 bg-cream-100 border-b border-cream-300 flex items-center justify-between">
+              <span class="text-xs font-extrabold text-ink-700">タイムライン (6:00 〜 24:00)</span>
+              <span id="plannerTotalTime" class="text-[11px] font-bold text-ink-500">合計: 0時間</span>
+            </div>
+            <div class="notebook-paper overflow-x-auto p-2 sm:p-3">
+              <div id="plannerTimelineGrid" class="relative min-w-[300px]" style="height: 1080px;">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT PANE (2/5 = 40%): Today's Task List Panel -->
+          <div class="lg:col-span-2 paper-card rounded-2xl overflow-hidden lg:sticky lg:top-20">
+            <div class="px-4 py-2.5 bg-cream-100 border-b border-cream-300 flex items-center justify-between">
+              <span class="text-xs font-extrabold text-ink-700">今日のタスク一覧</span>
+              <span id="plannerTaskCount" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white border border-cream-300 text-ink-700">0</span>
+            </div>
+            <!-- Quick Add inside Planner Right Pane -->
+            <form id="plannerAddTaskForm" class="p-3 bg-cream-50 border-b border-cream-200 space-y-2">
+              <input id="plannerTaskTitle" type="text" required placeholder="タスクを素早く追加..." class="w-full px-3 py-2 rounded-xl bg-white border border-cream-300 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400">
+              <div class="flex gap-2">
+                <select id="plannerTaskCategory" class="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-cream-300 text-xs font-bold text-ink-700 focus:outline-none"></select>
+                <button type="submit" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">追加</button>
+              </div>
+            </form>
+            <div id="plannerTaskList" class="divide-y divide-cream-200 max-h-[620px] overflow-y-auto">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 4: CATEGORY DEDICATED VIEW ================= -->
+      <section id="view-category" class="view-panel hidden max-w-4xl mx-auto space-y-5">
+        <div id="categoryHeaderCard" class="paper-card rounded-3xl p-5 sm:p-6">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Scoped Quick Add -->
+        <div class="paper-card rounded-2xl p-4">
+          <form id="catAddTaskForm" class="flex flex-col sm:flex-row gap-2.5">
+            <input id="catTaskTitle" type="text" required placeholder="このカテゴリにタスクを追加..." class="flex-1 px-4 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-amber-400 text-sm">
+            <input id="catTaskDate" type="date" required class="px-3 py-2.5 rounded-xl bg-white border border-cream-300 text-sm font-bold text-ink-700 focus:outline-none">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-ink-900 hover:bg-ink-700 text-white text-sm font-extrabold shadow-sm transition whitespace-nowrap">
+              ＋ 追加
+            </button>
+          </form>
+        </div>
+
+        <div class="paper-card rounded-2xl overflow-hidden">
+          <div id="catTaskList" class="divide-y divide-cream-200">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 5: RANK HISTORY ================= -->
+      <section id="view-history" class="view-panel hidden max-w-4xl mx-auto space-y-5">
+        <h1 class="text-lg sm:text-xl font-extrabold text-ink-900 flex items-center gap-2">
+          <span>🏆</span> ランク履歴＆冒険ログ
+        </h1>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="paper-card rounded-2xl p-4 flex items-center justify-between">
+            <div><p class="text-[11px] font-bold text-ink-500">Sランク</p><p id="histS" class="text-2xl font-black text-amber-500">0日</p></div>
+            <div class="w-10 h-10 rounded-xl rank-S flex items-center justify-center font-black">S</div>
+          </div>
+          <div class="paper-card rounded-2xl p-4 flex items-center justify-between">
+            <div><p class="text-[11px] font-bold text-ink-500">Aランク</p><p id="histA" class="text-2xl font-black text-indigo-600">0日</p></div>
+            <div class="w-10 h-10 rounded-xl rank-A flex items-center justify-center font-black">A</div>
+          </div>
+          <div class="paper-card rounded-2xl p-4 flex items-center justify-between">
+            <div><p class="text-[11px] font-bold text-ink-500">Bランク</p><p id="histB" class="text-2xl font-black text-emerald-600">0日</p></div>
+            <div class="w-10 h-10 rounded-xl rank-B flex items-center justify-center font-black">B</div>
+          </div>
+          <div class="paper-card rounded-2xl p-4 flex items-center justify-between">
+            <div><p class="text-[11px] font-bold text-ink-500">Cランク</p><p id="histC" class="text-2xl font-black text-stone-500">0日</p></div>
+            <div class="w-10 h-10 rounded-xl rank-C flex items-center justify-center font-black">C</div>
+          </div>
+        </div>
+
+        <div class="paper-card rounded-2xl overflow-hidden">
+          <div id="historyList" class="divide-y divide-cream-200">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= MODAL: AVATAR CUSTOMIZER ================= -->
+  <div id="avatarModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink-900/55 backdrop-blur-sm p-3 sm:p-4">
+    <div class="paper-card rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-cream-300 bg-cream-100/80">
+        <div>
+          <h3 class="text-base font-extrabold text-ink-900">オリジナルアバター＆背景エディタ</h3>
+          <p class="text-[11px] text-ink-500">種族・顔・髪・服・小物15種（重ね付けOK）・世界絶景を自由に組み合わせよう</p>
+        </div>
+        <button id="closeAvatarModal" type="button" class="text-ink-500 hover:text-ink-900 font-bold p-1.5 rounded-lg hover:bg-cream-200">✕</button>
+      </div>
+
+      <!-- Live Preview -->
+      <div id="avatarPreviewBox" class="relative p-4 flex flex-col items-center justify-center border-b border-cream-300 overflow-hidden shrink-0 h-52 sm:h-56">
+        <div id="avatarPreviewWorldBg" class="absolute inset-0 pointer-events-none"></div>
+        <div id="avatarPreviewSvgWrap" class="relative z-10 w-40 h-40 sm:w-44 sm:h-44"></div>
+        <span id="avatarPreviewBgLabel" class="relative z-10 mt-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/85 text-ink-700 border border-cream-300"></span>
+      </div>
+
+      <!-- Editor Tabs -->
+      <div class="flex border-b border-cream-300 bg-cream-50 px-3 pt-2 gap-1 overflow-x-auto shrink-0">
+        <button type="button" data-av-tab="species" class="av-tab-btn px-3.5 py-2 text-xs font-extrabold rounded-t-xl border-b-2 transition whitespace-nowrap">種族・性別</button>
+        <button type="button" data-av-tab="face" class="av-tab-btn px-3.5 py-2 text-xs font-extrabold rounded-t-xl border-b-2 transition whitespace-nowrap">顔・髪</button>
+        <button type="button" data-av-tab="outfit" class="av-tab-btn px-3.5 py-2 text-xs font-extrabold rounded-t-xl border-b-2 transition whitespace-nowrap">服装</button>
+        <button type="button" data-av-tab="acc" class="av-tab-btn px-3.5 py-2 text-xs font-extrabold rounded-t-xl border-b-2 transition whitespace-nowrap">小物(複数OK)</button>
+        <button type="button" data-av-tab="bg" class="av-tab-btn px-3.5 py-2 text-xs font-extrabold rounded-t-xl border-b-2 transition whitespace-nowrap">世界の景色</button>
+      </div>
+
+      <!-- Tab Panels (Scrollable) -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-xs bg-cream-50/40">
+        <!-- Tab 1: Species -->
+        <div id="avPanel-species" class="av-tab-panel space-y-3">
+          <div class="font-bold text-ink-700">人間（性別を選択）</div>
+          <div id="avSpeciesHumanGrid" class="grid grid-cols-2 gap-2.5"></div>
+          <div class="font-bold text-ink-700 pt-2">動物（8種類）</div>
+          <div id="avSpeciesAnimalGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- Tab 2: Face & Hair -->
+        <div id="avPanel-face" class="av-tab-panel hidden space-y-4">
+          <div id="avHumanHairSection" class="space-y-3">
+            <div>
+              <label class="block font-bold text-ink-700 mb-1.5">髪型（10種類）</label>
+              <div id="avHairStyleGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5"></div>
+            </div>
+            <div>
+              <label class="block font-bold text-ink-700 mb-1.5">髪色（10色）</label>
+              <div id="avHairColorPalette" class="flex flex-wrap gap-2"></div>
+            </div>
+            <div>
+              <label class="block font-bold text-ink-700 mb-1.5">肌の色（6色）</label>
+              <div id="avSkinTonePalette" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 border-t border-cream-200">
+            <div>
+              <label class="block font-bold text-ink-700 mb-1.5">目の形（6種類）</label>
+              <div id="avEyeShapeGrid" class="grid grid-cols-3 gap-1.5"></div>
+            </div>
+            <div>
+              <label class="block font-bold text-ink-700 mb-1.5">目の色（8色）</label>
+              <div id="avEyeColorPalette" class="flex flex-wrap gap-2"></div>
+              <label class="mt-3 inline-flex items-center gap-2 cursor-pointer font-bold text-ink-700 select-none">
+                <input id="avEyelashesToggle" type="checkbox" class="w-4 h-4 accent-amber-500 rounded">
+                <span>まつげあり</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 border-t border-cream-200">
+            <div>
+              <label class="block font-bold text-ink-700 mb-1.5">眉毛（6種類）</label>
+              <div id="avBrowStyleGrid" class="grid grid-cols-3 gap-1.5"></div>
+            </div>
+            <div>
+              <label class="block font-bold text-ink-700 mb-1.5">口の形（8種類）</label>
+              <div id="avMouthStyleGrid" class="grid grid-cols-4 gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Outfit -->
+        <div id="avPanel-outfit" class="av-tab-panel hidden space-y-4">
+          <div>
+            <label class="block font-bold text-ink-700 mb-1.5">服装パターン（10種類）</label>
+            <div id="avOutfitStyleGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+          </div>
+          <div>
+            <label class="block font-bold text-ink-700 mb-1.5">服装カラー（10色）</label>
+            <div id="avOutfitColorPalette" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Tab 4: Accessories (15 multi-select) -->
+        <div id="avPanel-acc" class="av-tab-panel hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-ink-700">小物・アクセサリー（15種・いくつでも重ね付け可能）</span>
+            <button id="clearAccBtn" type="button" class="text-[11px] font-bold text-rose-600 hover:underline">すべて外す</button>
+          </div>
+          <div id="avAccGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
+        </div>
+
+        <!-- Tab 5: World Background -->
+        <div id="avPanel-bg" class="av-tab-panel hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-ink-700">日替わり世界絶景（10箇所）</span>
+            <button id="modalAutoBgBtn" type="button" class="px-3 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-[11px] hover:bg-amber-200 transition">↺ 今日の日替わり自動に戻す</button>
+          </div>
+          <div id="avBgGrid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between px-5 py-3.5 border-t border-cream-300 bg-cream-100/80 shrink-0">
+        <button id="randomAvatarBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white hover:bg-cream-200 border border-cream-300 text-ink-700 text-xs font-bold transition">
+          🎲 ランダム生成
+        </button>
+        <button id="saveAvatarBtn" type="button" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-extrabold shadow border-b-2 border-amber-700 transition">
+          保存して部屋に戻る
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ADD TIME BLOCK ================= -->
+  <div id="tbModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink-900/50 backdrop-blur-sm p-4">
+    <div class="paper-card rounded-3xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-ink-900">時間ブロックを配置</h3>
+        <button id="closeTbModal" type="button" class="text-ink-500 hover:text-ink-900 font-bold p-1">✕</button>
+      </div>
+      <form id="tbModalForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-ink-700 mb-1">予定・タスク名</label>
+          <input id="tbTitle" type="text" required placeholder="例：卒論 第3章の推敲" class="w-full px-3.5 py-2 rounded-xl bg-white border border-cream-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-ink-700 mb-1">開始</label>
+            <input id="tbStart" type="time" required value="09:00" class="w-full px-3 py-2 rounded-xl bg-white border border-cream-300 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-ink-700 mb-1">終了</label>
+            <input id="tbEnd" type="time" required value="10:30" class="w-full px-3 py-2 rounded-xl bg-white border border-cream-300 text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-ink-700 mb-1">カテゴリ</label>
+          <select id="tbCategory" class="w-full px-3 py-2 rounded-xl bg-white border border-cream-300 text-sm font-bold"></select>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow border-b-2 border-indigo-800 transition">
+          タイムラインに追加
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: BACKUP / DATA ================= -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink-900/50 backdrop-blur-sm p-4">
+    <div class="paper-card rounded-3xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-ink-900">データの同期・保存 / 復元</h3>
+        <button id="closeBackupModal" type="button" class="text-ink-500 hover:text-ink-900 font-bold p-1">✕</button>
+      </div>
+      <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-900 space-y-1">
+        <div class="font-extrabold flex items-center gap-1.5">
+          <span>☁️</span> クラウド自動同期（スマホ・PC対応）
+        </div>
+        <p class="text-[11px] opacity-90">このブラウザから行われた変更は自動的にクラウドへ保存され、同じ環境で開いたスマホ・PC間でリアルタイムに反映されます。</p>
+      </div>
+      <p class="text-xs text-ink-500 leading-relaxed">
+        万が一のバックアップ用に、JSONファイルとして書き出し・読み込みもできます。
+      </p>
+      <div class="space-y-2.5">
+        <button id="exportJsonBtn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition">JSONをエクスポート</button>
+        <label class="w-full py-2.5 rounded-xl bg-white hover:bg-cream-100 border border-cream-300 text-ink-900 text-sm font-bold transition flex items-center justify-center cursor-pointer">
+          JSONからインポート
+          <input id="importJsonInput" type="file" accept=".json" class="hidden">
+        </label>
+        <button id="resetDemoBtn" type="button" class="w-full py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-bold transition">サンプルデータに初期化する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-ink-900 text-cream-50 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl shadow-xl border border-ink-700"></div>
+
+  <!-- Firebase Cloud Sync Bridge -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const updateSyncUI = (status, label) => {
+      const dot = document.getElementById('syncDot');
+      const txt = document.getElementById('syncText');
+      if (!dot || !txt) return;
+      txt.textContent = label;
+      dot.className = 'w-2 h-2 rounded-full ' + (
+        status === 'synced' ? 'bg-emerald-500' :
+        status === 'saving' ? 'bg-sky-500 animate-pulse' :
+        status === 'error' ? 'bg-rose-500' : 'bg-amber-400 animate-pulse'
+      );
+    };
+
+    try {
+      const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+      const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+      if (firebaseConfig) {
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        const user = auth.currentUser;
+        if (user) {
+          const docRef = doc(db, 'artifacts', appId, 'users', user.uid, 'dayrank_state', 'main');
+          let isRemoteUpdate = false;
+
+          // Listen for real-time updates from other devices
+          onSnapshot(docRef, (snap) => {
+            if (snap.exists()) {
+              const remoteData = snap.data();
+              if (remoteData && remoteData.payload) {
+                try {
+                  const parsed = JSON.parse(remoteData.payload);
+                  if (window.__dayrankApplyRemote) {
+                    isRemoteUpdate = true;
+                    window.__dayrankApplyRemote(parsed);
+                    isRemoteUpdate = false;
+                  }
+                } catch (e) {
+                  console.error('Failed to parse remote payload:', e);
+                }
+              }
+            }
+            updateSyncUI('synced', '同期済み');
+          }, (error) => {
+            console.error('Firestore onSnapshot error:', error);
+            updateSyncUI('error', '同期オフライン');
+          });
+
+          // Expose cloud save hook to the main app
+          window.__dayrankCloudSave = async (dataObj) => {
+            if (isRemoteUpdate || !auth.currentUser) return;
+            try {
+              updateSyncUI('saving', '保存中...');
+              await setDoc(docRef, {
+                payload: JSON.stringify(dataObj),
+                updatedAt: Date.now()
+              });
+              updateSyncUI('synced', '同期済み');
+            } catch (err) {
+              console.error('Cloud save failed:', err);
+              updateSyncUI('error', '保存エラー');
+            }
+          };
+        }
+      } else {
+        updateSyncUI('error', 'ローカルモード');
+      }
+    } catch (e) {
+      console.error('Cloud sync initialization error:', e);
+      updateSyncUI('error', 'オフライン');
+    }
+  </script>
+
+  <!-- ================= MODAL: CATEGORY MANAGER ================= -->
+  <div id="catManagerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink-900/55 backdrop-blur-sm p-3 sm:p-4">
+    <div class="paper-card rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-cream-300 bg-cream-100/80">
+        <div>
+          <h3 class="text-base font-extrabold text-ink-900">カテゴリの追加・編集</h3>
+          <p class="text-[11px] text-ink-500">あなた専用のカテゴリを自由に作成・カスタマイズできます</p>
+        </div>
+        <button id="closeCatManagerModal" type="button" class="text-ink-500 hover:text-ink-900 font-bold p-1.5 rounded-lg hover:bg-cream-200">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <!-- Add / Edit Form -->
+        <form id="catManagerForm" class="bg-cream-100/70 border border-cream-300 rounded-2xl p-3.5 space-y-3">
+          <input id="catEditId" type="hidden" value="">
+          <div class="flex items-center justify-between">
+            <span id="catFormTitle" class="text-xs font-extrabold text-ink-900">新規カテゴリを追加</span>
+            <button id="catCancelEditBtn" type="button" class="hidden text-[11px] font-bold text-ink-500 hover:text-ink-900">キャンセル</button>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-ink-500 mb-1">アイコン</label>
+              <input id="catIconInput" type="text" maxlength="4" value="✨" required class="w-full px-2 py-2 rounded-xl bg-white border border-cream-300 text-center text-base focus:outline-none focus:ring-2 focus:ring-amber-400">
+            </div>
+            <div class="col-span-3">
+              <label class="block text-[10px] font-bold text-ink-500 mb-1">カテゴリ名</label>
+              <input id="catNameInput" type="text" required placeholder="例：英語学習、ジム、旅行準備" class="w-full px-3 py-2 rounded-xl bg-white border border-cream-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-ink-500 mb-1.5">カラーテーマ</label>
+            <div id="catColorPicker" class="flex flex-wrap gap-2"></div>
+          </div>
+          <button type="submit" id="catSaveBtn" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow border-b-2 border-amber-700 transition">
+            ＋ カテゴリを追加する
+          </button>
+        </form>
+
+        <!-- Existing Categories List -->
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold text-ink-700">登録済みカテゴリ</div>
+          <div id="catManagerList" class="divide-y divide-cream-200 border border-cream-300 rounded-2xl bg-white overflow-hidden"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: PERSONALIZE / ONBOARDING ================= -->
+  <div id="setupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink-900/60 backdrop-blur-sm p-3 sm:p-4">
+    <div class="paper-card rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-200">ようこそ！</span>
+          <h3 class="text-lg font-extrabold text-ink-900 mt-1">あなた専用にパーソナライズ</h3>
+          <p class="text-xs text-ink-500 mt-0.5">名前とライフスタイルを選ぶだけで、すぐに自分仕様のタスク手帳になります。</p>
+        </div>
+        <button id="closeSetupModalBtn" type="button" class="text-ink-500 hover:text-ink-900 font-bold p-1 rounded-lg hover:bg-cream-200">✕</button>
+      </div>
+
+      <form id="setupForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-extrabold text-ink-700 mb-1">ニックネーム</label>
+          <input id="setupNameInput" type="text" maxlength="20" placeholder="例：たろう、さくら、冒険者" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400">
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-ink-700 mb-1.5">ライフスタイル（カテゴリ自動設定）</label>
+          <div id="setupPresetGrid" class="grid grid-cols-2 gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-cream-100 border border-cream-200 cursor-pointer text-xs font-bold text-ink-700">
+          <input id="setupReplaceCats" type="checkbox" class="w-4 h-4 accent-amber-500 rounded">
+          <span>選んだライフスタイルのカテゴリを適用する</span>
+        </label>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-extrabold shadow border-b-2 border-amber-700 transition">
+          この設定でスタート！
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'dayrank_rpg_v2';
+
+      const CAT_COLOR_THEMES = [
+        { id: 'indigo', name: 'インディゴ', swatch: '#6366f1', badge: 'bg-indigo-100 text-indigo-800 border-indigo-200', bar: 'bg-indigo-500', block: 'bg-indigo-50/95 border-indigo-500 text-indigo-950' },
+        { id: 'emerald', name: 'エメラルド', swatch: '#10b981', badge: 'bg-emerald-100 text-emerald-800 border-emerald-200', bar: 'bg-emerald-500', block: 'bg-emerald-50/95 border-emerald-500 text-emerald-950' },
+        { id: 'amber', name: 'アンバー', swatch: '#f59e0b', badge: 'bg-amber-100 text-amber-800 border-amber-200', bar: 'bg-amber-500', block: 'bg-amber-50/95 border-amber-500 text-amber-950' },
+        { id: 'sky', name: 'スカイ', swatch: '#0ea5e9', badge: 'bg-sky-100 text-sky-800 border-sky-200', bar: 'bg-sky-500', block: 'bg-sky-50/95 border-sky-500 text-sky-950' },
+        { id: 'rose', name: 'ローズ', swatch: '#f43f5e', badge: 'bg-rose-100 text-rose-800 border-rose-200', bar: 'bg-rose-500', block: 'bg-rose-50/95 border-rose-500 text-rose-950' },
+        { id: 'violet', name: 'バイオレット', swatch: '#8b5cf6', badge: 'bg-violet-100 text-violet-800 border-violet-200', bar: 'bg-violet-500', block: 'bg-violet-50/95 border-violet-500 text-violet-950' },
+        { id: 'teal', name: 'ティール', swatch: '#14b8a6', badge: 'bg-teal-100 text-teal-800 border-teal-200', bar: 'bg-teal-500', block: 'bg-teal-50/95 border-teal-500 text-teal-950' },
+        { id: 'stone', name: 'ストーン', swatch: '#78716c', badge: 'bg-stone-100 text-stone-800 border-stone-200', bar: 'bg-stone-500', block: 'bg-stone-50/95 border-stone-500 text-stone-950' },
+      ];
+
+      function defaultCategories() {
+        return [
+          { id: 'thesis', name: '卒論', icon: '🎓', colorId: 'indigo' },
+          { id: 'orc', name: 'ORC', icon: '🌿', colorId: 'emerald' },
+          { id: 'sidejob', name: '副業', icon: '💼', colorId: 'amber' },
+          { id: 'study', name: '資格勉強', icon: '📖', colorId: 'sky' },
+          { id: 'moving', name: '引っ越し準備', icon: '📦', colorId: 'rose' },
+          { id: 'other', name: 'その他', icon: '🗂️', colorId: 'stone' },
+        ];
+      }
+
+      const LIFESTYLE_PRESETS = [
+        {
+          id: 'student',
+          icon: '🎓',
+          name: '大学生・就活',
+          desc: '卒論・授業・バイト等',
+          categories: [
+            { id: 'thesis', name: '卒論', icon: '🎓', colorId: 'indigo' },
+            { id: 'class', name: '授業・課題', icon: '📝', colorId: 'sky' },
+            { id: 'work', name: 'バイト・就活', icon: '💼', colorId: 'amber' },
+            { id: 'study', name: '資格勉強', icon: '📖', colorId: 'emerald' },
+            { id: 'life', name: '生活・準備', icon: '🏠', colorId: 'rose' },
+            { id: 'other', name: 'その他', icon: '🗂️', colorId: 'stone' },
+          ]
+        },
+        {
+          id: 'worker',
+          icon: '💼',
+          name: '社会人・仕事',
+          desc: '本業・副業・自己研鑽',
+          categories: [
+            { id: 'mainjob', name: '本業タスク', icon: '🏢', colorId: 'indigo' },
+            { id: 'sidejob', name: '副業', icon: '💼', colorId: 'amber' },
+            { id: 'study', name: '自己研鑽', icon: '📖', colorId: 'sky' },
+            { id: 'health', name: '運動・健康', icon: '🏃', colorId: 'emerald' },
+            { id: 'life', name: '家事・生活', icon: '🏠', colorId: 'rose' },
+            { id: 'other', name: 'その他', icon: '🗂️', colorId: 'stone' },
+          ]
+        },
+        {
+          id: 'creator',
+          icon: '🎨',
+          name: 'クリエイター',
+          desc: '制作・案件・事務など',
+          categories: [
+            { id: 'create', name: '制作・案件', icon: '🎨', colorId: 'violet' },
+            { id: 'contact', name: '連絡・営業', icon: '✉️', colorId: 'sky' },
+            { id: 'admin', name: '事務・経理', icon: '📊', colorId: 'amber' },
+            { id: 'input', name: 'インプット', icon: '💡', colorId: 'teal' },
+            { id: 'rest', name: '休息・運動', icon: '🌿', colorId: 'emerald' },
+            { id: 'other', name: 'その他', icon: '🗂️', colorId: 'stone' },
+          ]
+        },
+        {
+          id: 'simple',
+          icon: '✨',
+          name: 'シンプル構成',
+          desc: '迷わない最小3カテゴリ',
+          categories: [
+            { id: 'focus', name: '仕事・勉強', icon: '🔥', colorId: 'indigo' },
+            { id: 'private', name: 'プライベート', icon: '🌿', colorId: 'emerald' },
+            { id: 'other', name: 'その他', icon: '🗂️', colorId: 'stone' },
+          ]
+        }
+      ];
+
+      function enrichCat(c) {
+        const theme = CAT_COLOR_THEMES.find(t => t.id === c.colorId) || CAT_COLOR_THEMES[0];
+        return { ...c, badge: theme.badge, bar: theme.bar, block: theme.block, swatch: theme.swatch };
+      }
+
+      function getCategories() {
+        const list = (state && state.data && Array.isArray(state.data.categories) && state.data.categories.length)
+          ? state.data.categories
+          : defaultCategories();
+        return list.map(enrichCat);
+      }
+
+      // ================= AVATAR MASTER DEFINITIONS =================
+      const SPECIES_HUMAN = [
+        { id: 'human_m', name: '人間（男性）', icon: '🧑' },
+        { id: 'human_f', name: '人間（女性）', icon: '👩' },
+      ];
+      const SPECIES_ANIMAL = [
+        { id: 'penguin', name: 'ペンギン', icon: '🐧' },
+        { id: 'lion', name: 'ライオン', icon: '🦁' },
+        { id: 'dog', name: '犬', icon: '🐶' },
+        { id: 'cat', name: '猫', icon: '🐱' },
+        { id: 'koala', name: 'コアラ', icon: '🐨' },
+        { id: 'kangaroo', name: 'カンガルー', icon: '🦘' },
+        { id: 'elephant', name: 'ゾウ', icon: '🐘' },
+        { id: 'redpanda', name: 'レッサーパンダ', icon: '🦝' },
+      ];
+      const HAIR_STYLES = [
+        { id: 'short', name: 'ショート' }, { id: 'mash', name: 'マッシュ' },
+        { id: 'center', name: 'センターパート' }, { id: 'spiky', name: 'スパイキー' },
+        { id: 'wolf', name: 'ウルフ' }, { id: 'bob', name: 'ボブ' },
+        { id: 'semi', name: 'セミロング' }, { id: 'ponytail', name: 'ポニーテール' },
+        { id: 'twintail', name: 'ツインテール' }, { id: 'bun', name: 'お団子' },
+      ];
+      const HAIR_COLORS = [
+        { name: 'ブラック', hex: '#1e2022' }, { name: 'ダークブラウン', hex: '#3d2c24' },
+        { name: 'アッシュ', hex: '#6c6a67' }, { name: 'ミルクティー', hex: '#c8a986' },
+        { name: 'ゴールド', hex: '#e2b957' }, { name: 'レッド', hex: '#a9383c' },
+        { name: 'ネイビー', hex: '#28395c' }, { name: 'オリーブ', hex: '#556144' },
+        { name: 'ラベンダー', hex: '#8872a8' }, { name: 'サクラ', hex: '#d98a9f' },
+      ];
+      const SKIN_TONES = [
+        { name: 'ポーセリン', hex: '#ffead8' }, { name: 'ライト', hex: '#fde0c4' },
+        { name: 'ナチュラル', hex: '#f4c79c' }, { name: 'サンド', hex: '#e5ad7c' },
+        { name: 'ヘルシー', hex: '#cf9363' }, { name: 'ブロンズ', hex: '#a97046' },
+      ];
+      const EYE_SHAPES = [
+        { id: 'round', name: '丸目' }, { id: 'almond', name: 'アーモンド' },
+        { id: 'droopy', name: 'たれ目' }, { id: 'sharp', name: 'つり目' },
+        { id: 'narrow', name: '細目' }, { id: 'jitome', name: 'ジト目' },
+      ];
+      const EYE_COLORS = [
+        { name: 'ダークブラウン', hex: '#3a2a22' }, { name: 'ヘーゼル', hex: '#8c6239' },
+        { name: 'ブルー', hex: '#3b82f6' }, { name: 'グリーン', hex: '#10b981' },
+        { name: 'グレー', hex: '#64748b' }, { name: 'アンバー', hex: '#d97706' },
+        { name: 'レッド', hex: '#dc2626' }, { name: 'バイオレット', hex: '#7c3aed' },
+      ];
+      const BROW_STYLES = [
+        { id: 'natural', name: 'ナチュラル' }, { id: 'straight', name: 'ストレート' },
+        { id: 'arch', name: 'アーチ' }, { id: 'thick', name: '太眉' },
+        { id: 'thin', name: '細眉' }, { id: 'troubled', name: '困り眉' },
+      ];
+      const MOUTH_STYLES = [
+        { id: 'smile', name: 'スマイル' }, { id: 'grin', name: 'ニッコリ' },
+        { id: 'open', name: '口開き笑顔' }, { id: 'tiny', name: 'おちょぼ口' },
+        { id: 'fang', name: '八重歯' }, { id: 'cool', name: 'クール' },
+        { id: 'pout', name: 'むすっ' }, { id: 'tongue', name: '舌出し' },
+      ];
+      const OUTFIT_STYLES = [
+        { id: 'jacket', name: 'スマートJK', icon: '🧥' }, { id: 'hoodie', name: 'パーカー', icon: '👕' },
+        { id: 'turtleneck', name: 'タートル', icon: '🧶' }, { id: 'tie', name: 'シャツ&タイ', icon: '👔' },
+        { id: 'runner', name: 'ランナー', icon: '🏃' }, { id: 'overall', name: 'オーバーオール', icon: '👖' },
+        { id: 'trench', name: 'トレンチ', icon: '🧣' }, { id: 'cardigan', name: 'カーディガン', icon: '🧥' },
+        { id: 'dress', name: 'ワンピース', icon: '👗' }, { id: 'kimono', name: '和装(着物)', icon: '👘' },
+      ];
+      const OUTFIT_COLORS = [
+        { name: 'インディゴ', hex: '#4338ca' }, { name: 'フォレスト', hex: '#047857' },
+        { name: 'マスタード', hex: '#d97706' }, { name: 'ベリー', hex: '#be123c' },
+        { name: 'スレート', hex: '#334155' }, { name: 'スカイ', hex: '#0284c7' },
+        { name: 'テラコッタ', hex: '#c2410c' }, { name: 'ラベンダー', hex: '#7c3aed' },
+        { name: 'ベージュ', hex: '#b0987a' }, { name: 'ローズ', hex: '#db2777' },
+      ];
+      const ACCESSORIES = [
+        { id: 'glasses', name: '丸メガネ', icon: '👓' }, { id: 'sunglasses', name: 'サングラス', icon: '🕶️' },
+        { id: 'headphones', name: 'ヘッドホン', icon: '🎧' }, { id: 'cap', name: 'キャップ', icon: '🧢' },
+        { id: 'beret', name: 'ベレー帽', icon: '🎨' }, { id: 'coffee', name: 'コーヒー', icon: '☕' },
+        { id: 'book', name: '本', icon: '📖' }, { id: 'scarf', name: 'マフラー', icon: '🧣' },
+        { id: 'earrings', name: 'ピアス', icon: '💎' }, { id: 'flower', name: '花飾り', icon: '🌼' },
+        { id: 'crown', name: '王冠', icon: '👑' }, { id: 'backpack', name: 'リュック', icon: '🎒' },
+        { id: 'laptop', name: 'ノートPC', icon: '💻' }, { id: 'camera', name: 'カメラ', icon: '📷' },
+        { id: 'starpin', name: '星ピン', icon: '⭐' },
+      ];
+
+      // ================= WORLD SCENIC BACKGROUNDS (10 PLACES) =================
+      const WORLD_BGS = [
+        { id: 'budapest', label: 'ハンガリー・ブダペスト（鎖橋とドナウ川の夕景）', short: 'ブダペスト・鎖橋' },
+        { id: 'paris', label: 'フランス・パリ（エッフェル塔と夕空）', short: 'パリ・エッフェル塔' },
+        { id: 'santorini', label: 'ギリシャ・サントリーニ（白い街とエーゲ海）', short: 'サントリーニ島' },
+        { id: 'kyoto', label: '日本・京都（五重塔と桜）', short: '京都・五重塔' },
+        { id: 'nyc', label: 'アメリカ・ニューヨーク（摩天楼の夜景）', short: 'ニューヨーク夜景' },
+        { id: 'alps', label: 'スイス・アルプス（雪山と湖）', short: 'スイス・アルプス' },
+        { id: 'bali', label: 'インドネシア・バリ島（南国の海とテラス）', short: 'バリ島・南国海' },
+        { id: 'london', label: 'イギリス・ロンドン（ビッグベンと朝霧）', short: 'ロンドン・朝霧' },
+        { id: 'oslo', label: 'ノルウェー・オスロ（フィヨルドとオーロラ）', short: 'オスロ・オーロラ' },
+        { id: 'uyuni', label: 'ボリビア・ウユニ塩湖（鏡張りの空）', short: 'ウユニ塩湖' },
+      ];
+
+      function hashDateSeed(dateStr) {
+        let h = 0;
+        for (let i = 0; i < dateStr.length; i++) h = (h * 31 + dateStr.charCodeAt(i)) >>> 0;
+        return h;
+      }
+
+      function getActiveBgId(dateStr) {
+        if (state.data.bgOverrideId && WORLD_BGS.some(b => b.id === state.data.bgOverrideId)) {
+          return state.data.bgOverrideId;
+        }
+        return WORLD_BGS[hashDateSeed(dateStr) % WORLD_BGS.length].id;
+      }
+
+      function buildWorldBgSvg(id) {
+        const scenes = {
+          budapest: `<defs><linearGradient id="bgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4c1d95"/><stop offset="45%" stop-color="#f97316"/><stop offset="100%" stop-color="#fde68a"/></linearGradient></defs>
+            <rect width="800" height="400" fill="url(#bgSky)"/><circle cx="400" cy="215" r="52" fill="#fef08a" opacity="0.85"/>
+            <path d="M0,260 L120,235 L260,255 L400,245 L560,230 L700,250 L800,240 L800,400 L0,400 Z" fill="#3b0764" opacity="0.35"/>
+            <rect y="275" width="800" height="125" fill="#1e1b4b" opacity="0.55"/>
+            <rect y="268" width="800" height="8" fill="#312e81"/><rect x="230" y="195" width="18" height="80" fill="#312e81"/><rect x="552" y="195" width="18" height="80" fill="#312e81"/>
+            <path d="M0,268 Q115,250 239,205 Q400,265 561,205 Q685,250 800,268" fill="none" stroke="#fef08a" stroke-width="2.5" opacity="0.9"/>
+            <path d="M239,205 L239,268 M300,232 L300,268 M400,240 L400,268 M500,232 L500,268 M561,205 L561,268" stroke="#fef08a" stroke-width="1.5" opacity="0.55"/>`,
+          paris: `<defs><linearGradient id="bgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f472b6"/><stop offset="55%" stop-color="#fdba74"/><stop offset="100%" stop-color="#fef3c7"/></linearGradient></defs>
+            <rect width="800" height="400" fill="url(#bgSky)"/><circle cx="620" cy="140" r="46" fill="#fff7ed" opacity="0.7"/>
+            <path d="M135,340 L170,220 L185,115 L195,220 L230,340 M152,275 L213,275 M164,225 L201,225" stroke="#4a2c40" stroke-width="7" fill="none" opacity="0.7"/>
+            <rect y="330" width="800" height="70" fill="#4a2c40" opacity="0.25"/>
+            <ellipse cx="520" cy="105" rx="70" ry="18" fill="#fff" opacity="0.45"/><ellipse cx="320" cy="130" rx="55" ry="14" fill="#fff" opacity="0.35"/>`,
+          santorini: `<defs><linearGradient id="bgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0284c7"/><stop offset="65%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#e0f2fe"/></linearGradient></defs>
+            <rect width="800" height="400" fill="url(#bgSky)"/><rect y="255" width="800" height="145" fill="#0369a1" opacity="0.75"/>
+            <rect x="45" y="210" width="95" height="90" rx="4" fill="#fff"/><path d="M45,210 A47,36 0 0,1 140,210 Z" fill="#1d4ed8"/>
+            <rect x="640" y="200" width="120" height="105" rx="4" fill="#f8fafc"/><path d="M660,200 A40,30 0 0,1 740,200 Z" fill="#2563eb"/>
+            <rect x="140" y="245" width="60" height="55" fill="#f1f5f9"/><rect x="605" y="238" width="45" height="65" fill="#fff"/>`,
+          kyoto: `<defs><linearGradient id="bgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbcfe8"/><stop offset="60%" stop-color="#fef2f2"/><stop offset="100%" stop-color="#fed7aa"/></linearGradient></defs>
+            <rect width="800" height="400" fill="url(#bgSky)"/><circle cx="640" cy="120" r="48" fill="#fff" opacity="0.8"/>
+            <path d="M0,295 Q220,250 450,285 T800,270 L800,400 L0,400 Z" fill="#7c2d12" opacity="0.22"/>
+            <g transform="translate(115,120)" fill="#451a03" opacity="0.72">
+              <rect x="36" y="0" width="4" height="28"/><path d="M18,28 L58,28 L46,18 L30,18 Z"/><rect x="24" y="28" width="28" height="26"/>
+              <path d="M8,54 L68,54 L54,40 L22,40 Z"/><rect x="18" y="54" width="40" height="28"/>
+              <path d="M2,82 L74,82 L58,66 L18,66 Z"/><rect x="14" y="82" width="48" height="32"/>
+              <path d="M-6,114 L82,114 L64,96 L12,96 Z"/><rect x="10" y="114" width="56" height="90"/>
+            </g>
+            <circle cx="650" cy="275" r="70" fill="#f9a8d4" opacity="0.75"/><circle cx="720" cy="255" r="55" fill="#f472b6" opacity="0.6"/>`,
+          nyc: `<defs><linearGradient id="bgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="60%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#312e81"/></linearGradient></defs>
+            <rect width="800" height="400" fill="url(#bgSky)"/>
+            <g fill="#fef08a" opacity="0.8"><circle cx="90" cy="60" r="2"/><circle cx="240" cy="40" r="1.5"/><circle cx="520" cy="70" r="2"/><circle cx="690" cy="45" r="1.8"/><circle cx="410" cy="30" r="1.5"/></g>
+            <g fill="#020617" opacity="0.78">
+              <rect x="20" y="190" width="60" height="210"/><rect x="90" y="140" width="55" height="260"/><rect x="155" y="110" width="40" height="290"/><rect x="172" y="65" width="6" height="50"/>
+              <rect x="590" y="150" width="65" height="250"/><rect x="665" y="100" width="50" height="300"/><rect x="725" y="175" width="65" height="225"/>
+            </g>
+            <g fill="#fde047" opacity="0.55"><rect x="34" y="210" width="8" height="8"/><rect x="52" y="210" width="8" height="8"/><rect x="105" y="165" width="8" height="8"/><rect x="122" y="190" width="8" height="8"/><rect x="610" y="175" width="10" height="8"/><rect x="680" y="130" width="10" height="8"/><rect x="680" y="160" width="10" height="8"/></g>`,
+          alps: `<defs><linearGradient id="bgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="65%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#f0f9ff"/></linearGradient></defs>
+            <rect width="800" height="400" fill="url(#bgSky)"/>
+            <path d="M0,290 L140,120 L270,290 Z" fill="#64748b"/><path d="M140,120 L95,180 L140,165 L185,180 Z" fill="#fff"/>
+            <path d="M510,290 L660,105 L800,290 Z" fill="#475569"/><path d="M660,105 L610,175 L660,158 L710,175 Z" fill="#fff"/>
+            <rect y="290" width="800" height="110" fill="#0ea5e9" opacity="0.45"/>`,
+          bali: `<defs><linearGradient id="bgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#06b6d4"/><stop offset="55%" stop-color="#a5f3fc"/><stop offset="100%" stop-color="#fef08a"/></linearGradient></defs>
+            <rect width="800" height="400" fill="url(#bgSky)"/><circle cx="150" cy="110" r="42" fill="#fde047" opacity="0.9"/>
+            <rect y="260" width="800" height="140" fill="#0891b2" opacity="0.65"/>
+            <path d="M0,330 Q180,290 360,335 T800,320 L800,400 L0,400 Z" fill="#fde68a"/>
+            <path d="M675,335 Q660,240 695,165" stroke="#78350f" stroke-width="11" fill="none" stroke-linecap="round"/>
+            <path d="M695,165 Q640,140 615,175 M695,165 Q745,135 765,175 M695,165 Q675,115 640,130" stroke="#15803d" stroke-width="10" fill="none" stroke-linecap="round"/>`,
+          london: `<defs><linearGradient id="bgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#94a3b8"/><stop offset="60%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#f1f5f9"/></linearGradient></defs>
+            <rect width="800" height="400" fill="url(#bgSky)"/><rect y="285" width="800" height="115" fill="#475569" opacity="0.35"/>
+            <g transform="translate(125,95)" fill="#334155" opacity="0.72">
+              <polygon points="24,0 8,55 40,55"/><rect x="6" y="55" width="36" height="140"/>
+              <circle cx="24" cy="85" r="11" fill="#fef3c7"/>
+            </g>
+            <rect x="0" y="255" width="800" height="45" fill="#fff" opacity="0.35"/>`,
+          oslo: `<defs><linearGradient id="bgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#064e3b"/><stop offset="45%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/></linearGradient></defs>
+            <rect width="800" height="400" fill="url(#bgSky)"/>
+            <path d="M-20,160 Q180,60 390,140 T820,100" fill="none" stroke="#34d399" stroke-width="38" opacity="0.35" stroke-linecap="round"/>
+            <path d="M-20,130 Q210,190 420,90 T820,150" fill="none" stroke="#a78bfa" stroke-width="26" opacity="0.3" stroke-linecap="round"/>
+            <path d="M0,295 L160,185 L310,295 L530,295 L670,175 L800,295 L800,400 L0,400 Z" fill="#020617" opacity="0.75"/>`,
+          uyuni: `<defs><linearGradient id="bgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#f0f9ff"/><stop offset="50%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs>
+            <rect width="800" height="400" fill="url(#bgSky)"/>
+            <line x1="0" y1="200" x2="800" y2="200" stroke="#fff" stroke-width="2" opacity="0.75"/>
+            <ellipse cx="180" cy="120" rx="75" ry="22" fill="#fff" opacity="0.85"/><ellipse cx="180" cy="280" rx="75" ry="22" fill="#fff" opacity="0.5"/>
+            <ellipse cx="620" cy="105" rx="90" ry="25" fill="#fff" opacity="0.8"/><ellipse cx="620" cy="295" rx="90" ry="25" fill="#fff" opacity="0.45"/>`,
+        };
+        return `<svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" class="w-full h-full">${scenes[id] || scenes.budapest}</svg>`;
+      }
+
+      const RANK_META = {
+        S: { label: 'S', desc: '伝説の一日', cls: 'rank-S' },
+        A: { label: 'A', desc: '大成功', cls: 'rank-A' },
+        B: { label: 'B', desc: 'よく頑張った', cls: 'rank-B' },
+        C: { label: 'C', desc: '明日に期待', cls: 'rank-C' },
+      };
+
+      function todayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function addDays(dateStr, days) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        dt.setDate(dt.getDate() + days);
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      }
+
+      function genId() {
+        return 'id_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      }
+
+      function getCat(id) {
+        const cats = getCategories();
+        return cats.find(c => c.id === id) || cats[0];
+      }
+
+      function timeToMin(t) {
+        if (!t) return 0;
+        const [h, m] = t.split(':').map(Number);
+        return h * 60 + m;
+      }
+
+      function escapeHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      }
+
+      function defaultAvatar() {
+        return {
+          species: 'human_f',
+          hairStyle: 'bob',
+          hairColor: '#3d2c24',
+          skinTone: '#fde0c4',
+          eyeShape: 'round',
+          eyeColor: '#3a2a22',
+          eyelashes: true,
+          browStyle: 'natural',
+          mouthStyle: 'smile',
+          outfitStyle: 'cardigan',
+          outfitColor: '#4338ca',
+          accessories: ['glasses', 'coffee'],
+        };
+      }
+
+      function createSampleData() {
+        const t = todayStr();
+        const y = addDays(t, -1);
+        return {
+          xp: 145,
+          userName: '',
+          setupCompleted: false,
+          avatar: defaultAvatar(),
+          bgOverrideId: null,
+          categories: defaultCategories(),
+          tasks: [
+            { id: genId(), title: '卒論 第3章の考察パート修正', date: t, category: 'thesis', completed: false },
+            { id: genId(), title: 'ORC 引き継ぎ資料の最終確認', date: t, category: 'orc', completed: true },
+            { id: genId(), title: '副業 クライアント連絡＆構成案送付', date: t, category: 'sidejob', completed: false },
+            { id: genId(), title: '簿記3級 仕訳問題30問', date: t, category: 'study', completed: false },
+            { id: genId(), title: '引っ越し業者の見積もりメール確認', date: t, category: 'moving', completed: false },
+            { id: genId(), title: '卒論 参考文献リストの整理', date: y, category: 'thesis', completed: true },
+            { id: genId(), title: 'ORC 定例ミーティング議事録', date: y, category: 'orc', completed: true },
+          ],
+          timeblocks: [
+            { id: genId(), date: t, title: '卒論 第3章の考察パート修正', startTime: '09:30', endTime: '11:30', category: 'thesis', completed: false },
+            { id: genId(), date: t, title: 'ORC 引き継ぎ資料の最終確認', startTime: '13:30', endTime: '15:00', category: 'orc', completed: true },
+            { id: genId(), date: t, title: '副業 構成案作成', startTime: '16:00', endTime: '17:00', category: 'sidejob', completed: false },
+            { id: genId(), date: t, title: '簿記3級 仕訳トレーニング', startTime: '20:00', endTime: '21:00', category: 'study', completed: false },
+          ],
+          reviews: {
+            [y]: { rank: 'A', note: '卒論の文献整理とORC定例を計画通り進められた！', bonusGiven: true }
+          }
+        };
+      }
+
+      let state = {
+        currentDate: todayStr(),
+        view: 'home', // home | today | planner | category | history
+        activeCategory: 'thesis',
+        todayCatFilter: 'all',
+        draftRank: null,
+        data: loadData()
+      };
+
+      function loadData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createSampleData();
+          const p = JSON.parse(raw);
+          const mergedAv = p.avatar ? { ...defaultAvatar(), ...p.avatar } : defaultAvatar();
+          if (!Array.isArray(mergedAv.accessories)) mergedAv.accessories = mergedAv.accessory && mergedAv.accessory !== 'none' ? [mergedAv.accessory] : [];
+          return {
+            xp: typeof p.xp === 'number' ? p.xp : 0,
+            userName: typeof p.userName === 'string' ? p.userName : '',
+            setupCompleted: Boolean(p.setupCompleted),
+            avatar: mergedAv,
+            bgOverrideId: p.bgOverrideId || null,
+            categories: Array.isArray(p.categories) && p.categories.length ? p.categories : defaultCategories(),
+            tasks: Array.isArray(p.tasks) ? p.tasks : [],
+            timeblocks: Array.isArray(p.timeblocks) ? p.timeblocks : [],
+            reviews: p.reviews || {}
+          };
+        } catch {
+          return createSampleData();
+        }
+      }
+
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+          if (typeof window.__dayrankCloudSave === 'function') {
+            window.__dayrankCloudSave(state.data);
+          }
+        } catch (e) {
+          console.error('Failed to save data:', e);
+        }
+      }
+
+      // Hook for receiving real-time updates from cloud sync
+      window.__dayrankApplyRemote = (remoteData) => {
+        if (!remoteData || !Array.isArray(remoteData.tasks)) return;
+        const mergedAv = remoteData.avatar ? { ...defaultAvatar(), ...remoteData.avatar } : defaultAvatar();
+        if (!Array.isArray(mergedAv.accessories)) mergedAv.accessories = [];
+        state.data = {
+          xp: typeof remoteData.xp === 'number' ? remoteData.xp : 0,
+          userName: typeof remoteData.userName === 'string' ? remoteData.userName : '',
+          setupCompleted: Boolean(remoteData.setupCompleted),
+          avatar: mergedAv,
+          bgOverrideId: remoteData.bgOverrideId || null,
+          categories: Array.isArray(remoteData.categories) && remoteData.categories.length ? remoteData.categories : defaultCategories(),
+          tasks: remoteData.tasks,
+          timeblocks: Array.isArray(remoteData.timeblocks) ? remoteData.timeblocks : [],
+          reviews: remoteData.reviews || {}
+        };
+        initSidebarAndSelects();
+        renderView();
+      };
+
+      // ================= HELPERS & RPG LOGIC =================
+      let toastTimer = null;
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      function getLevelInfo(xp) {
+        const titles = ['見習いプランナー', '手帳の探検家', '習慣の職人', '時間の魔術師', '伝説のタスクマスター'];
+        const safeXp = Math.max(0, Number(xp) || 0);
+        const needed = 100;
+        const lv = Math.floor(safeXp / needed) + 1;
+        const curr = safeXp % needed;
+        const title = titles[Math.min(titles.length - 1, Math.floor((lv - 1) / 2))];
+        return { lv, curr, needed, title };
+      }
+
+      function gainXp(amount, label = '') {
+        const prevLv = getLevelInfo(state.data.xp).lv;
+        state.data.xp = (Number(state.data.xp) || 0) + amount;
+        saveData();
+        const nextLv = getLevelInfo(state.data.xp).lv;
+        if (nextLv > prevLv) {
+          toast(`🎉 レベルアップ！ Lv.${nextLv} になりました！（+${amount} EXP）`);
+        } else if (label) {
+          toast(`✨ ${label}！ +${amount} EXP`);
+        }
+      }
+
+      function getDayProgress(dateStr) {
+        const tasks = state.data.tasks.filter(t => t.date === dateStr);
+        const total = tasks.length;
+        const done = tasks.filter(t => t.completed).length;
+        const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+        return { tasks, total, done, pct };
+      }
+
+      function suggestRank(pct, total) {
+        if (total === 0) return null;
+        if (pct >= 90) return 'S';
+        if (pct >= 70) return 'A';
+        if (pct >= 40) return 'B';
+        return 'C';
+      }
+
+      function calcStreak() {
+        let streak = 0;
+        let d = todayStr();
+        for (let i = 0; i < 365; i++) {
+          const hasReview = state.data.reviews[d] && state.data.reviews[d].rank;
+          const p = getDayProgress(d);
+          if (hasReview || p.done > 0) {
+            streak++;
+            d = addDays(d, -1);
+          } else {
+            if (i === 0) {
+              d = addDays(d, -1);
+              continue;
+            }
+            break;
+          }
+        }
+        return streak;
+      }
+
+      function pencilStrikeSvg() {
+        return `<svg class="pencil-line" viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true">
+          <path class="pencil-path" d="M2,7 Q50,3 102,6.5 T198,5.5" />
+        </svg>`;
+      }
+
+      // Custom 3D-Stylized Animated Feature SVG Avatar Builder (Human M/F + 8 Animals)
+      function buildAvatarSvg(av, expression = 'smile') {
+        const isHuman = av.species === 'human_m' || av.species === 'human_f';
+        const accList = Array.isArray(av.accessories) ? av.accessories : [];
+        const hasAcc = id => accList.includes(id);
+
+        const uid = 'av_' + Math.random().toString(36).slice(2, 7);
+
+        // Animal rich color palettes
+        const animalColors = {
+          penguin: { head: '#1e293b', headLight: '#334155', face: '#f8fafc', ear: '' },
+          lion: { head: '#ea580c', headLight: '#fb923c', face: '#fef3c7', ear: '#9a3412' },
+          dog: { head: '#b47442', headLight: '#d99b66', face: '#faebd7', ear: '#6b3f1d' },
+          cat: { head: '#f59e0b', headLight: '#fcd34d', face: '#fff7ed', ear: '#b45309' },
+          koala: { head: '#64748b', headLight: '#94a3b8', face: '#e2e8f0', ear: '#475569' },
+          kangaroo: { head: '#c2713a', headLight: '#e09660', face: '#faebd7', ear: '#8c4a1c' },
+          elephant: { head: '#64748b', headLight: '#94a3b8', face: '#cbd5e1', ear: '#475569' },
+          redpanda: { head: '#c2410c', headLight: '#ea580c', face: '#fff7ed', ear: '#431407' },
+        };
+
+        const headBase = isHuman ? (av.skinTone || '#fde0c4') : (animalColors[av.species]?.head || '#f59e0b');
+        const headLight = isHuman ? '#fff5eb' : (animalColors[av.species]?.headLight || '#fde68a');
+        const hc = av.hairColor || '#3d2c24';
+        const ec = av.eyeColor || '#3a2a22';
+        const oc = av.outfitColor || '#4338ca';
+
+        // 1. Hair (layered, shiny, natural volume for Humans)
+        let hairBack = '', hairFront = '';
+        if (isHuman) {
+          const sheen = `<path d="M68,66 Q100,48 132,66" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.22"/>`;
+          switch (av.hairStyle) {
+            case 'mash':
+              hairFront = `<path d="M51,92 C48,32 152,32 149,92 C142,74 128,70 116,74 C106,68 94,68 84,74 C72,70 58,74 51,92 Z" fill="url(#hairG_${uid})"/>${sheen}`; break;
+            case 'center':
+              hairFront = `<path d="M52,90 C50,34 150,34 148,90 C138,62 118,52 100,68 C82,52 62,62 52,90 Z" fill="url(#hairG_${uid})"/>
+                           <path d="M56,74 Q74,56 98,66" fill="none" stroke="#000" stroke-width="1.5" opacity="0.18"/>
+                           <path d="M144,74 Q126,56 102,66" fill="none" stroke="#000" stroke-width="1.5" opacity="0.18"/>${sheen}`; break;
+            case 'spiky':
+              hairFront = `<path d="M50,86 L42,56 L66,60 L74,32 L92,52 L112,30 L126,54 L152,46 L148,86 C134,64 118,58 100,62 C82,58 66,64 50,86 Z" fill="url(#hairG_${uid})"/>${sheen}`; break;
+            case 'wolf':
+              hairBack = `<path d="M48,82 L38,154 L70,138 L130,138 L162,154 L152,82 Z" fill="url(#hairG_${uid})"/>`;
+              hairFront = `<path d="M52,88 C52,36 148,36 148,88 C136,64 120,58 100,64 C80,58 64,64 52,88 Z" fill="url(#hairG_${uid})"/>${sheen}`; break;
+            case 'bob':
+              hairBack = `<path d="M46,80 C44,132 56,152 72,152 L128,152 C144,152 156,132 154,80 Z" fill="url(#hairG_${uid})"/>`;
+              hairFront = `<path d="M50,88 C50,34 150,34 150,88 C138,64 120,56 100,62 C80,56 62,64 50,88 Z" fill="url(#hairG_${uid})"/>${sheen}`; break;
+            case 'semi':
+              hairBack = `<path d="M44,82 C38,154 54,182 74,182 L126,182 C146,182 162,154 156,82 Z" fill="url(#hairG_${uid})"/>`;
+              hairFront = `<path d="M52,88 C52,36 148,36 148,88 C136,64 118,58 100,64 C82,58 64,64 52,88 Z" fill="url(#hairG_${uid})"/>${sheen}`; break;
+            case 'ponytail':
+              hairBack = `<ellipse cx="148" cy="74" rx="22" ry="18" fill="url(#hairG_${uid})"/><path d="M150,78 Q182,114 154,152 Q138,124 138,84 Z" fill="url(#hairG_${uid})"/>`;
+              hairFront = `<path d="M52,86 C52,36 148,36 148,86 C136,64 118,56 100,62 C82,56 64,64 52,86 Z" fill="url(#hairG_${uid})"/>${sheen}`; break;
+            case 'twintail':
+              hairBack = `<ellipse cx="40" cy="112" rx="18" ry="36" transform="rotate(14 40 112)" fill="url(#hairG_${uid})"/>
+                          <ellipse cx="160" cy="112" rx="18" ry="36" transform="rotate(-14 160 112)" fill="url(#hairG_${uid})"/>`;
+              hairFront = `<path d="M52,86 C52,36 148,36 148,86 C136,64 118,56 100,62 C82,56 64,64 52,86 Z" fill="url(#hairG_${uid})"/>${sheen}`; break;
+            case 'bun':
+              hairBack = `<circle cx="100" cy="36" r="24" fill="url(#hairG_${uid})"/><path d="M84,34 Q100,20 116,34" fill="none" stroke="#fff" stroke-width="3" opacity="0.25"/>`;
+              hairFront = `<path d="M52,86 C52,38 148,38 148,86 C136,64 118,56 100,62 C82,56 64,64 52,86 Z" fill="url(#hairG_${uid})"/>${sheen}`; break;
+            default:
+              hairFront = `<path d="M54,84 C54,38 146,38 146,84 C138,66 122,58 100,60 C78,58 62,66 54,84 Z" fill="url(#hairG_${uid})"/>${sheen}`;
+          }
+        }
+
+        // 2. Animal Ears / Mane / Muzzle (3D Animated Movie Style)
+        let animalBack = '', animalFront = '';
+        if (!isHuman) {
+          const ac = animalColors[av.species] || animalColors.cat;
+          if (av.species === 'lion') {
+            animalBack = `<path d="M100,26 C136,26 164,54 164,92 C164,126 138,148 100,148 C62,148 36,126 36,92 C36,54 64,26 100,26 Z" fill="#9a3412"/>
+                          <circle cx="62" cy="58" r="15" fill="${ac.head}"/><circle cx="138" cy="58" r="15" fill="${ac.head}"/>`;
+            animalFront = `<ellipse cx="100" cy="108" rx="9" ry="6" fill="#431407"/>`;
+          } else if (av.species === 'dog') {
+            animalBack = `<ellipse cx="48" cy="100" rx="16" ry="30" transform="rotate(14 48 100)" fill="${ac.ear}"/>
+                          <ellipse cx="152" cy="100" rx="16" ry="30" transform="rotate(-14 152 100)" fill="${ac.ear}"/>`;
+            animalFront = `<ellipse cx="100" cy="106" rx="10" ry="7" fill="#1e293b"/><ellipse cx="97" cy="104" rx="3" ry="1.8" fill="#fff" opacity="0.6"/>`;
+          } else if (av.species === 'cat') {
+            animalBack = `<polygon points="52,76 64,30 90,58" fill="${ac.head}"/><polygon points="60,68 67,42 82,60" fill="#fda4af"/>
+                          <polygon points="148,76 136,30 110,58" fill="${ac.head}"/><polygon points="140,68 133,42 118,60" fill="#fda4af"/>`;
+            animalFront = `<polygon points="94,104 106,104 100,111" fill="#fb7185"/>
+                           <path d="M58,108 L40,104 M58,113 L38,116 M142,108 L160,104 M142,113 L162,116" stroke="#fff" stroke-width="1.5" opacity="0.7" stroke-linecap="round"/>`;
+          } else if (av.species === 'koala') {
+            animalBack = `<circle cx="48" cy="74" r="24" fill="${ac.head}"/><circle cx="48" cy="74" r="14" fill="#f8fafc"/>
+                          <circle cx="152" cy="74" r="24" fill="${ac.head}"/><circle cx="152" cy="74" r="14" fill="#f8fafc"/>`;
+            animalFront = `<ellipse cx="100" cy="106" rx="12" ry="14" fill="#1e293b"/><ellipse cx="96" cy="101" rx="3.5" ry="2.2" fill="#fff" opacity="0.45"/>`;
+          } else if (av.species === 'kangaroo') {
+            animalBack = `<ellipse cx="64" cy="46" rx="12" ry="28" transform="rotate(-15 64 46)" fill="${ac.head}"/>
+                          <ellipse cx="65" cy="48" rx="6" ry="18" transform="rotate(-15 65 48)" fill="#fde68a"/>
+                          <ellipse cx="136" cy="46" rx="12" ry="28" transform="rotate(15 136 46)" fill="${ac.head}"/>
+                          <ellipse cx="135" cy="48" rx="6" ry="18" transform="rotate(15 135 48)" fill="#fde68a"/>`;
+            animalFront = `<ellipse cx="100" cy="106" rx="9" ry="6" fill="#431407"/>`;
+          } else if (av.species === 'elephant') {
+            animalBack = `<ellipse cx="42" cy="96" rx="26" ry="34" fill="${ac.head}"/><ellipse cx="45" cy="96" rx="15" ry="22" fill="#fda4af" opacity="0.45"/>
+                          <ellipse cx="158" cy="96" rx="26" ry="34" fill="${ac.head}"/><ellipse cx="155" cy="96" rx="15" ry="22" fill="#fda4af" opacity="0.45"/>`;
+            animalFront = `<path d="M90,108 Q100,146 118,138 Q126,134 119,122" stroke="${ac.head}" stroke-width="15" stroke-linecap="round" fill="none"/>`;
+          } else if (av.species === 'redpanda') {
+            animalBack = `<circle cx="58" cy="58" r="16" fill="${ac.head}"/><circle cx="58" cy="58" r="10" fill="#fff"/>
+                          <circle cx="142" cy="58" r="16" fill="${ac.head}"/><circle cx="142" cy="58" r="10" fill="#fff"/>`;
+            animalFront = `<ellipse cx="74" cy="104" rx="11" ry="6.5" fill="#fff" opacity="0.9"/><ellipse cx="126" cy="104" rx="11" ry="6.5" fill="#fff" opacity="0.9"/>
+                           <ellipse cx="100" cy="106" rx="8" ry="5.5" fill="#1e293b"/>`;
+          } else if (av.species === 'penguin') {
+            animalFront = `<polygon points="90,104 110,104 100,118" fill="url(#beakG_${uid})"/>`;
+          }
+        }
+
+        // 3. Multi-layered Expressive Eyes (sclera + radial iris + pupil + dual catchlights)
+        let eyes = '';
+        if (expression === 'happy') {
+          eyes = `<path d="M74,96 Q84,84 94,96" stroke="#2d2926" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+                  <path d="M106,96 Q116,84 126,96" stroke="#2d2926" stroke-width="3.4" stroke-linecap="round" fill="none"/>`;
+        } else {
+          const es = av.eyeShape || 'round';
+          const buildEye = (cx, isRight) => {
+            let rx = 7.5, ry = 8.2, rot = 0;
+            if (es === 'almond') { rx = 8.2; ry = 5.6; }
+            else if (es === 'droopy') { rx = 7.5; ry = 7.4; rot = isRight ? 10 : -10; }
+            else if (es === 'sharp') { rx = 8; ry = 5.8; rot = isRight ? -12 : 12; }
+            else if (es === 'narrow') { rx = 7.8; ry = 4.2; }
+            else if (es === 'jitome') { rx = 7.6; ry = 5.5; }
+            return `
+              <g transform="rotate(${rot} ${cx} 95)">
+                <ellipse cx="${cx}" cy="95" rx="${rx + 2}" ry="${ry + 1.4}" fill="#ffffff" stroke="#2d2926" stroke-width="1.2" stroke-opacity="0.3"/>
+                <ellipse cx="${cx}" cy="95.2" rx="${rx * 0.72}" ry="${ry * 0.76}" fill="url(#irisG_${uid})"/>
+                <ellipse cx="${cx}" cy="95.2" rx="${rx * 0.36}" ry="${ry * 0.4}" fill="#14110f"/>
+                <circle cx="${cx - 2.6}" cy="${95 - ry * 0.34}" r="2.3" fill="#ffffff"/>
+                <circle cx="${cx + 2.4}" cy="${95 + ry * 0.28}" r="1.1" fill="#ffffff" opacity="0.8"/>
+              </g>
+              ${es === 'jitome' ? `<line x1="${cx - 9.5}" y1="90.5" x2="${cx + 9.5}" y2="90.5" stroke="#2d2926" stroke-width="3" stroke-linecap="round"/>` : ''}
+            `;
+          };
+          eyes = buildEye(82, false) + buildEye(118, true);
+          if (av.eyelashes) {
+            eyes += `<path d="M72,90 L68,85 M76,88 L74,83 M128,90 L132,85 M124,88 L126,83" stroke="#1e1b18" stroke-width="2" stroke-linecap="round"/>`;
+          }
+        }
+
+        // 4. Eyebrows (6 styles)
+        const bc = isHuman ? hc : '#334155';
+        let brows = '';
+        switch (av.browStyle) {
+          case 'straight': brows = `<line x1="72" y1="81" x2="91" y2="81" stroke="${bc}" stroke-width="3" stroke-linecap="round"/><line x1="109" y1="81" x2="128" y2="81" stroke="${bc}" stroke-width="3" stroke-linecap="round"/>`; break;
+          case 'arch': brows = `<path d="M72,83 Q82,75 91,82" stroke="${bc}" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M109,82 Q118,75 128,83" stroke="${bc}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`; break;
+          case 'thick': brows = `<line x1="71" y1="80" x2="92" y2="81" stroke="${bc}" stroke-width="4.8" stroke-linecap="round"/><line x1="108" y1="81" x2="129" y2="80" stroke="${bc}" stroke-width="4.8" stroke-linecap="round"/>`; break;
+          case 'thin': brows = `<path d="M72,81 Q82,78 91,81" stroke="${bc}" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M109,81 Q118,78 128,81" stroke="${bc}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`; break;
+          case 'troubled': brows = `<line x1="72" y1="84" x2="91" y2="79" stroke="${bc}" stroke-width="2.8" stroke-linecap="round"/><line x1="109" y1="79" x2="128" y2="84" stroke="${bc}" stroke-width="2.8" stroke-linecap="round"/>`; break;
+          default: brows = `<path d="M72,82 Q82,79 91,82" stroke="${bc}" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M109,82 Q118,79 128,82" stroke="${bc}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
+        }
+
+        // 5. Mouth (8 styles)
+        let mouth = '';
+        if (av.species !== 'penguin' && av.species !== 'elephant') {
+          switch (av.mouthStyle) {
+            case 'grin': mouth = `<path d="M88,113 Q100,126 112,113" stroke="#5c4033" stroke-width="2.6" fill="none" stroke-linecap="round"/>`; break;
+            case 'open': mouth = `<path d="M88,112 Q100,128 112,112 Z" fill="#f87171" stroke="#5c4033" stroke-width="2"/>`; break;
+            case 'tiny': mouth = `<circle cx="100" cy="116" r="3.2" fill="#f87171"/>`; break;
+            case 'fang': mouth = `<path d="M89,114 Q100,122 111,114" stroke="#5c4033" stroke-width="2.4" fill="none" stroke-linecap="round"/><polygon points="105,116 107,121 109,115" fill="#fff"/>`; break;
+            case 'cool': mouth = `<line x1="92" y1="116" x2="108" y2="116" stroke="#5c4033" stroke-width="2.4" stroke-linecap="round"/>`; break;
+            case 'pout': mouth = `<path d="M91,119 Q100,113 109,119" stroke="#5c4033" stroke-width="2.4" fill="none" stroke-linecap="round"/>`; break;
+            case 'tongue': mouth = `<path d="M90,114 Q100,119 110,114" stroke="#5c4033" stroke-width="2.2" fill="none"/><path d="M95,116 Q100,126 105,116 Z" fill="#fb7185"/>`; break;
+            default: mouth = `<path d="M90,114 Q100,123 110,114" stroke="#5c4033" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+          }
+        }
+
+        // 6. Outfit (10 patterns with gradient shading)
+        let outfitSvg = `<path d="M44,200 C44,146 72,132 100,132 C128,132 156,146 156,200 Z" fill="url(#outfitG_${uid})"/>`;
+        if (av.outfitStyle === 'jacket') outfitSvg += `<path d="M84,132 L100,166 L116,132" fill="#fff"/><path d="M74,132 L94,174 L84,132 Z M126,132 L106,174 L116,132 Z" fill="#0f172a" opacity="0.25"/>`;
+        if (av.outfitStyle === 'hoodie') outfitSvg += `<path d="M76,134 Q100,154 124,134" stroke="#fff" stroke-width="3" fill="none" opacity="0.65"/><line x1="92" y1="146" x2="92" y2="170" stroke="#fff" stroke-width="2"/><line x1="108" y1="146" x2="108" y2="170" stroke="#fff" stroke-width="2"/>`;
+        if (av.outfitStyle === 'turtleneck') outfitSvg += `<rect x="82" y="126" width="36" height="18" rx="6" fill="${oc}" stroke="#000" stroke-opacity="0.15"/>`;
+        if (av.outfitStyle === 'tie') outfitSvg += `<path d="M82,132 L100,162 L118,132 Z" fill="#fff"/><polygon points="97,140 103,140 105,172 100,178 95,172" fill="#e11d48"/>`;
+        if (av.outfitStyle === 'runner') outfitSvg += `<line x1="100" y1="132" x2="100" y2="200" stroke="#fde047" stroke-width="4"/><path d="M62,155 L138,155" stroke="#fff" stroke-width="3" opacity="0.6"/>`;
+        if (av.outfitStyle === 'overall') outfitSvg += `<rect x="70" y="152" width="60" height="48" fill="#1d4ed8"/><rect x="74" y="132" width="8" height="22" fill="#1d4ed8"/><rect x="118" y="132" width="8" height="22" fill="#1d4ed8"/><circle cx="78" cy="158" r="3" fill="#fde047"/><circle cx="122" cy="158" r="3" fill="#fde047"/>`;
+        if (av.outfitStyle === 'trench') outfitSvg += `<path d="M84,132 L100,164 L116,132" fill="#fef3c7"/><line x1="100" y1="164" x2="100" y2="200" stroke="#78350f" stroke-width="2" opacity="0.4"/>`;
+        if (av.outfitStyle === 'cardigan') outfitSvg += `<path d="M84,132 L100,168 L116,132" fill="#fffdf9"/><circle cx="100" cy="176" r="2.5" fill="#fff"/><circle cx="100" cy="188" r="2.5" fill="#fff"/>`;
+        if (av.outfitStyle === 'dress') outfitSvg += `<path d="M74,132 Q100,154 126,132" fill="#fff" opacity="0.85"/><path d="M62,175 Q100,166 138,175" stroke="#fff" stroke-width="3" fill="none" opacity="0.7"/>`;
+        if (av.outfitStyle === 'kimono') outfitSvg += `<path d="M78,132 L116,178 M122,132 L94,162" stroke="#fff" stroke-width="6"/><rect x="52" y="176" width="96" height="16" fill="#f59e0b"/>`;
+
+        // 7. Accessories (15 multi-select!)
+        let accBack = '', accFront = '';
+        if (hasAcc('backpack')) accBack += `<rect x="40" y="132" width="120" height="62" rx="18" fill="#7c2d12" opacity="0.85"/>`;
+        if (hasAcc('scarf')) accFront += `<path d="M68,132 Q100,148 132,132 L134,148 Q100,164 66,148 Z" fill="#ef4444"/><rect x="108" y="142" width="16" height="36" rx="4" fill="#dc2626"/>`;
+        if (hasAcc('glasses')) accFront += `<circle cx="82" cy="95" r="12.5" fill="none" stroke="#334155" stroke-width="2.5"/><circle cx="118" cy="95" r="12.5" fill="none" stroke="#334155" stroke-width="2.5"/><line x1="94.5" y1="95" x2="105.5" y2="95" stroke="#334155" stroke-width="2.5"/>`;
+        if (hasAcc('sunglasses')) accFront += `<rect x="68" y="87" width="28" height="17" rx="5" fill="#0f172a"/><rect x="104" y="87" width="28" height="17" rx="5" fill="#0f172a"/><line x1="96" y1="94" x2="104" y2="94" stroke="#0f172a" stroke-width="3"/>`;
+        if (hasAcc('headphones')) accFront += `<path d="M54,92 C54,42 146,42 146,92" fill="none" stroke="#334155" stroke-width="6" stroke-linecap="round"/><rect x="45" y="84" width="12" height="26" rx="6" fill="#f59e0b" stroke="#334155" stroke-width="2"/><rect x="143" y="84" width="12" height="26" rx="6" fill="#f59e0b" stroke="#334155" stroke-width="2"/>`;
+        if (hasAcc('cap')) accFront += `<path d="M54,74 C54,40 146,40 146,74 Z" fill="#f59e0b" stroke="#92400e" stroke-width="2"/><path d="M48,74 L152,74 Q142,84 100,82 Q58,84 48,74 Z" fill="#d97706"/>`;
+        if (hasAcc('beret')) accFront += `<ellipse cx="102" cy="52" rx="46" ry="18" transform="rotate(-8 102 52)" fill="#be123c"/><circle cx="108" cy="34" r="4" fill="#9f1239"/>`;
+        if (hasAcc('crown')) accFront += `<polygon points="74,56 78,30 92,44 100,26 108,44 122,30 126,56" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>`;
+        if (hasAcc('flower')) accFront += `<g transform="translate(132,62)"><circle cx="0" cy="-6" r="5" fill="#fb7185"/><circle cx="6" cy="0" r="5" fill="#fb7185"/><circle cx="0" cy="6" r="5" fill="#fb7185"/><circle cx="-6" cy="0" r="5" fill="#fb7185"/><circle cx="0" cy="0" r="4" fill="#fde047"/></g>`;
+        if (hasAcc('starpin')) accFront += `<polygon points="68,66 71,72 78,72 72,76 74,83 68,78 62,83 64,76 58,72 65,72" fill="#fde047" stroke="#ca8a04" stroke-width="1"/>`;
+        if (hasAcc('earrings')) accFront += `<circle cx="56" cy="112" r="4" fill="#38bdf8" stroke="#fff" stroke-width="1.5"/><circle cx="144" cy="112" r="4" fill="#38bdf8" stroke="#fff" stroke-width="1.5"/>`;
+        if (hasAcc('coffee')) accFront += `<g transform="translate(134,142)"><rect x="0" y="6" width="22" height="22" rx="4" fill="#fffdf7" stroke="#5c4033" stroke-width="2"/><path d="M22,11 C28,11 28,21 22,21" fill="none" stroke="#5c4033" stroke-width="2"/></g>`;
+        if (hasAcc('book')) accFront += `<g transform="translate(38,148)"><rect width="26" height="32" rx="3" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/><rect x="4" y="4" width="18" height="24" fill="#fff" opacity="0.8"/></g>`;
+        if (hasAcc('laptop')) accFront += `<g transform="translate(64,164)"><rect width="72" height="32" rx="4" fill="#94a3b8" stroke="#334155" stroke-width="2"/><circle cx="36" cy="16" r="5" fill="#fff"/></g>`;
+        if (hasAcc('camera')) accFront += `<g transform="translate(82,150)"><rect width="36" height="24" rx="4" fill="#1e293b" stroke="#fff" stroke-width="1.5"/><circle cx="18" cy="12" r="7" fill="#38bdf8" stroke="#94a3b8" stroke-width="2"/></g>`;
+
+        const innerFace = (!isHuman && animalColors[av.species]?.face)
+          ? `<ellipse cx="100" cy="109" rx="32" ry="22" fill="${animalColors[av.species].face}" opacity="0.94"/>` : '';
+
+        return `<svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-lg">
+          <defs>
+            <clipPath id="clip_${uid}"><circle cx="100" cy="100" r="88"/></clipPath>
+            <radialGradient id="headG_${uid}" cx="38%" cy="32%" r="72%">
+              <stop offset="0%" stop-color="${headLight}"/>
+              <stop offset="58%" stop-color="${headBase}"/>
+              <stop offset="100%" stop-color="${headBase}" stop-opacity="0.92"/>
+            </radialGradient>
+            <linearGradient id="hairG_${uid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${hc}"/>
+              <stop offset="65%" stop-color="${hc}"/>
+              <stop offset="100%" stop-color="#14110f" stop-opacity="0.85"/>
+            </linearGradient>
+            <radialGradient id="irisG_${uid}" cx="45%" cy="38%" r="60%">
+              <stop offset="0%" stop-color="#fff" stop-opacity="0.35"/>
+              <stop offset="45%" stop-color="${ec}"/>
+              <stop offset="100%" stop-color="#0f0c0a"/>
+            </radialGradient>
+            <linearGradient id="outfitG_${uid}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${oc}"/>
+              <stop offset="100%" stop-color="#0f172a" stop-opacity="0.88"/>
+            </linearGradient>
+            <linearGradient id="beakG_${uid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#d97706"/>
+            </linearGradient>
+          </defs>
+          <circle cx="100" cy="100" r="86" fill="#fffdf9" fill-opacity="0.9" stroke="#fff" stroke-width="4.5"/>
+          <g clip-path="url(#clip_${uid})">
+            ${accBack}
+            ${outfitSvg}
+            <rect x="89" y="120" width="22" height="20" rx="6" fill="${headBase}"/>
+            <ellipse cx="100" cy="128" rx="14" ry="5" fill="#000" opacity="0.1"/>
+            ${hairBack}
+            ${animalBack}
+            ${isHuman ? `<circle cx="57" cy="98" r="9.5" fill="url(#headG_${uid})"/><circle cx="143" cy="98" r="9.5" fill="url(#headG_${uid})"/>` : ''}
+            <rect x="58" y="54" width="84" height="78" rx="38" fill="url(#headG_${uid})"/>
+            ${innerFace}
+            <ellipse cx="72" cy="109" rx="9" ry="5" fill="#fb7185" opacity="0.38"/>
+            <ellipse cx="128" cy="109" rx="9" ry="5" fill="#fb7185" opacity="0.38"/>
+            ${brows}
+            ${eyes}
+            ${mouth}
+            ${animalFront}
+            ${hairFront}
+            ${accFront}
+          </g>
+        </svg>`;
+      }
+
+      // ================= RENDERING =================
+      function initSidebarAndSelects() {
+        const cats = getCategories();
+        const sb = document.getElementById('sidebarCategories');
+        sb.innerHTML = cats.map(c => `
+          <button data-cat-nav="${c.id}" title="${escapeHtml(c.name)}" class="nav-btn w-12 sm:w-14 py-1.5 rounded-2xl flex flex-col items-center gap-0.5 transition">
+            <span class="text-base leading-none">${c.icon}</span>
+            <span class="text-[9px] font-bold truncate max-w-[46px]">${escapeHtml(c.name === '引っ越し準備' ? '引越' : c.name)}</span>
+          </button>
+        `).join('');
+
+        ['todayTaskCategory', 'plannerTaskCategory', 'tbCategory'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const prev = el.value;
+          el.innerHTML = cats.map(c => `<option value="${c.id}">${c.icon} ${escapeHtml(c.name)}</option>`).join('');
+          if (cats.some(c => c.id === prev)) el.value = prev;
+        });
+      }
+
+      function renderHeader() {
+        const lvInfo = getLevelInfo(state.data.xp);
+        document.getElementById('headerLevel').textContent = lvInfo.lv;
+        document.getElementById('headerXpText').textContent = `${lvInfo.curr} / ${lvInfo.needed}`;
+        document.getElementById('headerXpBar').style.width = `${(lvInfo.curr / lvInfo.needed) * 100}%`;
+
+        const p = getDayProgress(state.currentDate);
+        document.getElementById('headerProgressText').textContent = `${p.pct}% (${p.done}/${p.total})`;
+        document.getElementById('headerProgressBar').style.width = `${p.pct}%`;
+
+        const uNameEl = document.getElementById('headerUserName');
+        if (uNameEl) uNameEl.textContent = state.data.userName || 'あなた';
+
+        document.getElementById('currentDateInput').value = state.currentDate;
+        document.getElementById('currentDateInputMobile').value = state.currentDate;
+
+        const r = state.data.reviews[state.currentDate];
+        const badge = document.getElementById('headerRankBadge');
+        const txt = document.getElementById('headerRankText');
+        badge.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-extrabold transition hover:opacity-90 flex items-center gap-1 shrink-0 ';
+        if (r && r.rank && RANK_META[r.rank]) {
+          badge.className += RANK_META[r.rank].cls;
+          txt.textContent = r.rank;
+        } else {
+          badge.className += 'rank-none';
+          txt.textContent = '未決定';
+        }
+      }
+
+      function updateNavStyles() {
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const isMain = btn.dataset.nav && btn.dataset.nav === state.view;
+          const isCat = btn.dataset.catNav && state.view === 'category' && btn.dataset.catNav === state.activeCategory;
+          if (isMain || isCat) {
+            btn.className = 'nav-btn w-12 sm:w-14 py-2 rounded-2xl flex flex-col items-center gap-0.5 transition bg-amber-500 text-white shadow border-b-2 border-amber-700';
+          } else {
+            btn.className = 'nav-btn w-12 sm:w-14 py-2 rounded-2xl flex flex-col items-center gap-0.5 transition text-ink-700 hover:bg-cream-200';
+          }
+        });
+      }
+
+      function renderView() {
+        updateNavStyles();
+        renderHeader();
+        ['home', 'today', 'planner', 'category', 'history'].forEach(v => {
+          document.getElementById(`view-${v}`).classList.toggle('hidden', v !== state.view);
+        });
+        if (state.view === 'home') renderHome();
+        if (state.view === 'today') renderToday();
+        if (state.view === 'planner') renderPlanner();
+        if (state.view === 'category') renderCategory();
+        if (state.view === 'history') renderHistory();
+      }
+
+      function renderHome() {
+        const p = getDayProgress(state.currentDate);
+        const r = state.data.reviews[state.currentDate];
+        const lvInfo = getLevelInfo(state.data.xp);
+
+        // World Scenic Background
+        const bgId = getActiveBgId(state.currentDate);
+        const bgMeta = WORLD_BGS.find(b => b.id === bgId) || WORLD_BGS[0];
+        document.getElementById('homeWorldBg').innerHTML = buildWorldBgSvg(bgId);
+        document.getElementById('homeBgBadge').textContent = `🌍 今日の世界の景色: ${bgMeta.short}`;
+        document.getElementById('autoBgBtn').classList.toggle('hidden', !state.data.bgOverrideId);
+
+        document.getElementById('homeTitleBadge').textContent = `Lv.${lvInfo.lv} ${lvInfo.title}`;
+
+        const namePrefix = state.data.userName ? `${state.data.userName}、` : '';
+        let expr = 'smile';
+        let msg = `${namePrefix}今日も一歩ずつ、クエストを進めていこう！`;
+        if (r && r.rank === 'S') {
+          expr = 'happy';
+          msg = `${namePrefix}Sランク達成おめでとう！！今日は伝説の一日だね！`;
+        } else if (p.total === 0) {
+          expr = 'smile';
+          msg = `${namePrefix}今日のタスクを書き出して、冒険をスタートしよう！`;
+        } else if (p.pct === 100) {
+          expr = 'happy';
+          msg = `${namePrefix}今日のクエスト全クリア！すごい集中力だったね！`;
+        } else if (p.pct >= 80) {
+          expr = 'happy';
+          msg = `${namePrefix}達成率${p.pct}%！ゴールまであと少しだよ！`;
+        } else if (p.pct >= 40) {
+          expr = 'focus';
+          msg = `${namePrefix}いいペース！（${p.pct}%）次はどのタスクを消そうか？`;
+        } else {
+          expr = 'smile';
+          msg = `${namePrefix}まずは一番小さなタスクに鉛筆でチェックを入れよう！`;
+        }
+
+        document.getElementById('avatarSpeechText').textContent = msg;
+        document.getElementById('avatarMount').innerHTML = buildAvatarSvg(state.data.avatar, expr);
+
+        const totalDone = state.data.tasks.filter(t => t.completed).length;
+        const rankSCount = Object.values(state.data.reviews).filter(x => x && x.rank === 'S').length;
+        document.getElementById('statStreak').textContent = `${calcStreak()}日`;
+        document.getElementById('statTotalDone').textContent = `${totalDone}件`;
+        document.getElementById('statRankS').textContent = `${rankSCount}回`;
+        document.getElementById('statRemainingToday').textContent = `${p.total - p.done}件`;
+
+        document.getElementById('homeCategoryGrid').innerHTML = getCategories().map(c => {
+          const all = state.data.tasks.filter(t => t.category === c.id);
+          const d = all.filter(t => t.completed).length;
+          const pct = all.length === 0 ? 0 : Math.round((d / all.length) * 100);
+          return `
+            <button data-cat-nav="${c.id}" class="text-left p-3.5 rounded-2xl bg-white hover:bg-cream-50 border border-cream-300 transition shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-extrabold text-ink-900 flex items-center gap-1.5">${c.icon} ${escapeHtml(c.name)}</span>
+                <span class="text-[11px] font-bold text-ink-500">${d}/${all.length}</span>
+              </div>
+              <div class="h-2 bg-cream-200 rounded-full overflow-hidden">
+                <div class="h-full ${c.bar} rounded-full transition-all" style="width:${pct}%"></div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderTaskItem(task, opts = {}) {
+        const c = getCat(task.category);
+        return `
+          <div class="px-4 py-3 flex items-center gap-3 hover:bg-cream-100/70 transition ${task.completed ? 'is-done' : ''}">
+            <button data-toggle-task="${task.id}" type="button" class="w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition ${task.completed ? 'bg-ink-700 border-ink-700 text-white' : 'border-ink-300 bg-white hover:border-amber-500'}">
+              ${task.completed ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' : ''}
+            </button>
+            <div class="flex-1 min-w-0">
+              <div class="pencil-text text-sm font-bold text-ink-900 break-words">
+                ${escapeHtml(task.title)}
+                ${pencilStrikeSvg()}
+              </div>
+              <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${c.badge}">${c.icon} ${c.name}</span>
+                ${opts.showDate ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-cream-200 text-ink-700">${task.date}</span>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${opts.showPlaceBtn && !task.completed ? `
+                <button data-place-task="${task.id}" type="button" title="タイムラインへ配置" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold transition whitespace-nowrap">
+                  ＋配置
+                </button>` : ''}
+              <button data-delete-task="${task.id}" type="button" title="削除" class="p-1.5 rounded-lg text-ink-300 hover:text-rose-600 hover:bg-rose-50 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderToday() {
+        document.getElementById('todayDateLabel').textContent = `${state.currentDate} のクエスト一覧`;
+        const p = getDayProgress(state.currentDate);
+        const sug = suggestRank(p.pct, p.total);
+        document.getElementById('suggestedRankBadge').textContent = sug ? `自動おすすめ: ${sug}ランク` : '自動おすすめ: -';
+
+        const filtersEl = document.getElementById('todayCategoryFilters');
+        filtersEl.innerHTML = `
+          <button data-today-filter="all" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${state.todayCatFilter === 'all' ? 'bg-ink-900 text-white border-ink-900' : 'bg-white text-ink-700 border-cream-300'}">すべて</button>
+          ${getCategories().map(c => `<button data-today-filter="${c.id}" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${state.todayCatFilter === c.id ? 'bg-amber-500 text-white border-amber-600' : 'bg-white text-ink-700 border-cream-300'}">${c.icon} ${escapeHtml(c.name)}</button>`).join('')}
+        `;
+
+        let list = [...p.tasks];
+        if (state.todayCatFilter !== 'all') list = list.filter(t => t.category === state.todayCatFilter);
+        list.sort((a, b) => Number(a.completed) - Number(b.completed));
+
+        document.getElementById('todayTaskList').innerHTML = list.length
+          ? list.map(t => renderTaskItem(t)).join('')
+          : `<div class="p-8 text-center text-sm text-ink-500 font-hand">まだタスクがありません。上の欄から書き込んでみましょう。</div>`;
+
+        const r = state.data.reviews[state.currentDate];
+        state.draftRank = r ? r.rank : null;
+        document.getElementById('dailyReviewNote').value = r ? (r.note || '') : '';
+        updateRankButtons();
+      }
+
+      function updateRankButtons() {
+        document.querySelectorAll('.rank-select-btn').forEach(btn => {
+          const active = btn.dataset.rank === state.draftRank;
+          btn.className = 'rank-select-btn p-3 sm:p-4 rounded-2xl border-2 transition flex flex-col items-center gap-0.5 ' +
+            (active ? 'border-amber-500 bg-amber-50 shadow-sm scale-[1.03]' : 'border-cream-300 bg-white hover:border-cream-300');
+        });
+      }
+
+      function renderPlanner() {
+        const blocks = state.data.timeblocks.filter(b => b.date === state.currentDate);
+        const totalMin = blocks.reduce((acc, b) => acc + Math.max(0, timeToMin(b.endTime) - timeToMin(b.startTime)), 0);
+        document.getElementById('plannerTotalTime').textContent = `合計: ${Math.floor(totalMin / 60)}時間${totalMin % 60 ? (totalMin % 60) + '分' : ''}`;
+
+        const START_H = 6;
+        const PX_H = 60;
+        let html = '';
+
+        // Hour grid rows (clickable to quick add)
+        for (let h = START_H; h <= 24; h++) {
+          const top = (h - START_H) * PX_H;
+          html += `
+            <div class="absolute left-0 right-0 flex items-start" style="top:${top}px;">
+              <span class="w-12 text-[11px] font-bold text-ink-500 -mt-2 text-right pr-2 select-none">${String(h).padStart(2, '0')}:00</span>
+              <div class="flex-1 border-t border-cream-300"></div>
+            </div>`;
+          if (h < 24) {
+            html += `<button data-slot-hour="${h}" type="button" title="${h}:00 にブロックを追加" class="absolute left-12 right-0 h-[60px] hover:bg-amber-100/35 transition cursor-pointer" style="top:${top}px;"></button>
+                     <div class="absolute left-12 right-0 border-t border-dashed border-cream-200 pointer-events-none" style="top:${top + 30}px;"></div>`;
+          }
+        }
+
+        // Current time red line if viewing today
+        if (state.currentDate === todayStr()) {
+          const now = new Date();
+          const nowMin = now.getHours() * 60 + now.getMinutes();
+          if (nowMin >= START_H * 60 && nowMin <= 24 * 60) {
+            const top = ((nowMin - START_H * 60) / 60) * PX_H;
+            html += `<div class="absolute left-11 right-0 flex items-center pointer-events-none z-20" style="top:${top}px;">
+                       <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                       <div class="flex-1 border-t-2 border-rose-500"></div>
+                     </div>`;
+          }
+        }
+
+        // Time Blocks
+        blocks.forEach(b => {
+          const s = Math.max(START_H * 60, timeToMin(b.startTime));
+          const e = Math.min(24 * 60, Math.max(s + 20, timeToMin(b.endTime)));
+          const top = ((s - START_H * 60) / 60) * PX_H;
+          const height = Math.max(32, ((e - s) / 60) * PX_H);
+          const c = getCat(b.category);
+          html += `
+            <div class="absolute left-14 right-1 rounded-xl border-l-4 px-3 py-1.5 shadow-sm flex items-start justify-between gap-2 z-10 ${c.block} ${b.completed ? 'is-done opacity-75' : ''}" style="top:${top}px; height:${height}px;">
+              <button data-toggle-tb="${b.id}" type="button" class="text-left flex-1 min-w-0 h-full overflow-hidden">
+                <div class="pencil-text text-xs font-extrabold leading-snug truncate max-w-full">
+                  ${escapeHtml(b.title)}
+                  ${pencilStrikeSvg()}
+                </div>
+                <div class="text-[10px] font-semibold opacity-75">${b.startTime}〜${b.endTime}・${c.name}</div>
+              </button>
+              <button data-delete-tb="${b.id}" type="button" class="text-xs opacity-60 hover:opacity-100 hover:text-rose-600 px-1 shrink-0" title="削除">✕</button>
+            </div>`;
+        });
+
+        document.getElementById('plannerTimelineGrid').innerHTML = html;
+
+        // Right Pane Today Tasks
+        const dayTasks = state.data.tasks.filter(t => t.date === state.currentDate);
+        dayTasks.sort((a, b) => Number(a.completed) - Number(b.completed));
+        document.getElementById('plannerTaskCount').textContent = dayTasks.length;
+        document.getElementById('plannerTaskList').innerHTML = dayTasks.length
+          ? dayTasks.map(t => renderTaskItem(t, { showPlaceBtn: true })).join('')
+          : `<div class="p-6 text-center text-xs text-ink-500 font-hand">タスクがありません</div>`;
+      }
+
+      function renderCategory() {
+        const c = getCat(state.activeCategory);
+        const list = state.data.tasks.filter(t => t.category === c.id).sort((a, b) => {
+          if (a.completed !== b.completed) return Number(a.completed) - Number(b.completed);
+          return a.date.localeCompare(b.date);
+        });
+        const done = list.filter(t => t.completed).length;
+        const pct = list.length === 0 ? 0 : Math.round((done / list.length) * 100);
+
+        document.getElementById('categoryHeaderCard').innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h1 class="text-xl font-extrabold text-ink-900 flex items-center gap-2">${c.icon} ${c.name}</h1>
+            <span class="text-xs font-extrabold px-3 py-1 rounded-full border ${c.badge}">${done} / ${list.length} 完了 (${pct}%)</span>
+          </div>
+          <div class="h-3 bg-cream-200 rounded-full overflow-hidden border border-cream-300">
+            <div class="h-full ${c.bar} rounded-full transition-all" style="width:${pct}%"></div>
+          </div>
+        `;
+
+        document.getElementById('catTaskDate').value = state.currentDate;
+        document.getElementById('catTaskList').innerHTML = list.length
+          ? list.map(t => renderTaskItem(t, { showDate: true })).join('')
+          : `<div class="p-8 text-center text-sm text-ink-500 font-hand">このカテゴリにはまだタスクがありません。</div>`;
+      }
+
+      function renderHistory() {
+        const entries = Object.entries(state.data.reviews).filter(([, v]) => v && v.rank);
+        const counts = { S: 0, A: 0, B: 0, C: 0 };
+        entries.forEach(([, v]) => { if (counts[v.rank] !== undefined) counts[v.rank]++; });
+        document.getElementById('histS').textContent = `${counts.S}日`;
+        document.getElementById('histA').textContent = `${counts.A}日`;
+        document.getElementById('histB').textContent = `${counts.B}日`;
+        document.getElementById('histC').textContent = `${counts.C}日`;
+
+        entries.sort((a, b) => b[0].localeCompare(a[0]));
+        document.getElementById('historyList').innerHTML = entries.length
+          ? entries.map(([date, rev]) => {
+              const p = getDayProgress(date);
+              const meta = RANK_META[rev.rank] || RANK_META.C;
+              return `
+                <div class="p-4 flex items-start gap-4 hover:bg-cream-100/60 transition">
+                  <div class="w-12 h-12 rounded-2xl ${meta.cls} flex items-center justify-center font-black text-xl shrink-0">${meta.label}</div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <button data-jump-date="${date}" class="text-sm font-extrabold text-ink-900 hover:text-amber-600 underline decoration-cream-300 underline-offset-4">${date}</button>
+                      <span class="text-xs font-bold text-ink-500">達成率 ${p.pct}% (${p.done}/${p.total})</span>
+                    </div>
+                    <p class="mt-1.5 text-xs text-ink-700 font-hand">${escapeHtml(rev.note || '（振り返りメモなし）')}</p>
+                  </div>
+                </div>`;
+            }).join('')
+          : `<div class="p-8 text-center text-sm text-ink-500 font-hand">まだランク履歴がありません。「今日」ページでランクを決定してみましょう。</div>`;
+      }
+
+      // ================= EVENTS =================
+      function openTbModal(defaults = {}) {
+        document.getElementById('tbTitle').value = defaults.title || '';
+        document.getElementById('tbStart').value = defaults.startTime || '09:00';
+        document.getElementById('tbEnd').value = defaults.endTime || '10:30';
+        if (defaults.category) document.getElementById('tbCategory').value = defaults.category;
+        const m = document.getElementById('tbModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      function closeTbModal() {
+        const m = document.getElementById('tbModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      function bindEvents() {
+        // Global delegated clicks
+        document.body.addEventListener('click', e => {
+          const navBtn = e.target.closest('[data-nav]');
+          if (navBtn) { state.view = navBtn.dataset.nav; renderView(); return; }
+
+          const jumpNav = e.target.closest('[data-jump-nav]');
+          if (jumpNav) { state.view = jumpNav.dataset.jumpNav; renderView(); return; }
+
+          const catNav = e.target.closest('[data-cat-nav]');
+          if (catNav) { state.view = 'category'; state.activeCategory = catNav.dataset.catNav; renderView(); return; }
+
+          const tf = e.target.closest('[data-today-filter]');
+          if (tf) { state.todayCatFilter = tf.dataset.todayFilter; renderToday(); return; }
+
+          const toggleTask = e.target.closest('[data-toggle-task]');
+          if (toggleTask) {
+            const t = state.data.tasks.find(x => x.id === toggleTask.dataset.toggleTask);
+            if (t) {
+              t.completed = !t.completed;
+              saveData();
+              if (t.completed) gainXp(20, 'タスク完了');
+              renderView();
+            }
+            return;
+          }
+
+          const delTask = e.target.closest('[data-delete-task]');
+          if (delTask) {
+            state.data.tasks = state.data.tasks.filter(x => x.id !== delTask.dataset.deleteTask);
+            saveData();
+            renderView();
+            return;
+          }
+
+          const placeTask = e.target.closest('[data-place-task]');
+          if (placeTask) {
+            const t = state.data.tasks.find(x => x.id === placeTask.dataset.placeTask);
+            if (t) openTbModal({ title: t.title, category: t.category });
+            return;
+          }
+
+          const slotHour = e.target.closest('[data-slot-hour]');
+          if (slotHour) {
+            const h = Number(slotHour.dataset.slotHour);
+            const start = `${String(h).padStart(2, '0')}:00`;
+            const end = `${String(Math.min(24, h + 1)).padStart(2, '0')}:00`;
+            openTbModal({ startTime: start, endTime: end });
+            return;
+          }
+
+          const toggleTb = e.target.closest('[data-toggle-tb]');
+          if (toggleTb) {
+            const b = state.data.timeblocks.find(x => x.id === toggleTb.dataset.toggleTb);
+            if (b) {
+              b.completed = !b.completed;
+              saveData();
+              if (b.completed) gainXp(15, '時間ブロック完了');
+              renderPlanner();
+              renderHeader();
+            }
+            return;
+          }
+
+          const delTb = e.target.closest('[data-delete-tb]');
+          if (delTb) {
+            state.data.timeblocks = state.data.timeblocks.filter(x => x.id !== delTb.dataset.deleteTb);
+            saveData();
+            renderPlanner();
+            return;
+          }
+
+          const rankBtn = e.target.closest('.rank-select-btn');
+          if (rankBtn) {
+            state.draftRank = rankBtn.dataset.rank;
+            updateRankButtons();
+            return;
+          }
+
+          const jumpDate = e.target.closest('[data-jump-date]');
+          if (jumpDate) {
+            state.currentDate = jumpDate.dataset.jumpDate;
+            state.view = 'today';
+            renderView();
+            return;
+          }
+        });
+
+        // Date switching
+        const setDate = d => { if (d) { state.currentDate = d; renderView(); } };
+        document.getElementById('prevDayBtn').addEventListener('click', () => setDate(addDays(state.currentDate, -1)));
+        document.getElementById('nextDayBtn').addEventListener('click', () => setDate(addDays(state.currentDate, 1)));
+        document.getElementById('todayBtn').addEventListener('click', () => setDate(todayStr()));
+        document.getElementById('currentDateInput').addEventListener('change', e => setDate(e.target.value));
+        document.getElementById('prevDayBtnMobile').addEventListener('click', () => setDate(addDays(state.currentDate, -1)));
+        document.getElementById('nextDayBtnMobile').addEventListener('click', () => setDate(addDays(state.currentDate, 1)));
+        document.getElementById('todayBtnMobile').addEventListener('click', () => setDate(todayStr()));
+        document.getElementById('currentDateInputMobile').addEventListener('change', e => setDate(e.target.value));
+
+        document.getElementById('headerRankBadge').addEventListener('click', () => {
+          state.view = 'today';
+          renderView();
+          setTimeout(() => document.getElementById('rankEvaluationPanel')?.scrollIntoView({ behavior: 'smooth' }), 60);
+        });
+
+        // Add task forms
+        document.getElementById('todayAddTaskForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const title = document.getElementById('todayTaskTitle').value.trim();
+          const category = document.getElementById('todayTaskCategory').value;
+          if (!title) return;
+          state.data.tasks.push({ id: genId(), title, date: state.currentDate, category, completed: false });
+          document.getElementById('todayTaskTitle').value = '';
+          saveData();
+          renderView();
+        });
+
+        document.getElementById('plannerAddTaskForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const title = document.getElementById('plannerTaskTitle').value.trim();
+          const category = document.getElementById('plannerTaskCategory').value;
+          if (!title) return;
+          state.data.tasks.push({ id: genId(), title, date: state.currentDate, category, completed: false });
+          document.getElementById('plannerTaskTitle').value = '';
+          saveData();
+          renderView();
+        });
+
+        document.getElementById('catAddTaskForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const title = document.getElementById('catTaskTitle').value.trim();
+          const date = document.getElementById('catTaskDate').value || state.currentDate;
+          if (!title) return;
+          state.data.tasks.push({ id: genId(), title, date, category: state.activeCategory, completed: false });
+          document.getElementById('catTaskTitle').value = '';
+          saveData();
+          renderView();
+        });
+
+        // Review / Rank Save
+        document.getElementById('saveReviewBtn').addEventListener('click', () => {
+          if (!state.draftRank) { toast('S〜Cのランクを選択してください'); return; }
+          const note = document.getElementById('dailyReviewNote').value.trim();
+          const prev = state.data.reviews[state.currentDate];
+          const bonusGiven = prev && prev.bonusGiven;
+          state.data.reviews[state.currentDate] = { rank: state.draftRank, note, bonusGiven: true };
+          saveData();
+          if (!bonusGiven) {
+            const xpMap = { S: 50, A: 35, B: 20, C: 10 };
+            gainXp(xpMap[state.draftRank] || 10, `${state.draftRank}ランク決定ボーナス`);
+          } else {
+            toast(`${state.draftRank}ランクで記録を更新しました！`);
+          }
+          renderView();
+        });
+
+        document.getElementById('clearRankBtn').addEventListener('click', () => {
+          delete state.data.reviews[state.currentDate];
+          state.draftRank = null;
+          saveData();
+          renderView();
+          toast('この日のランク評価をクリアしました');
+        });
+
+        // Time block modal
+        document.getElementById('openTbModalBtn').addEventListener('click', () => openTbModal());
+        document.getElementById('closeTbModal').addEventListener('click', closeTbModal);
+        document.getElementById('tbModalForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const title = document.getElementById('tbTitle').value.trim();
+          const startTime = document.getElementById('tbStart').value;
+          const endTime = document.getElementById('tbEnd').value;
+          const category = document.getElementById('tbCategory').value;
+          if (!title) return;
+          state.data.timeblocks.push({ id: genId(), date: state.currentDate, title, startTime, endTime, category, completed: false });
+          saveData();
+          closeTbModal();
+          renderPlanner();
+          toast('タイムラインに配置しました！');
+        });
+
+        // Avatar Customizer Modal (Tabbed Editor)
+        const avModal = document.getElementById('avatarModal');
+        let draftAv = defaultAvatar();
+        let activeAvTab = 'species';
+
+        function setAvTab(tab) {
+          activeAvTab = tab;
+          document.querySelectorAll('.av-tab-btn').forEach(b => {
+            const on = b.dataset.avTab === tab;
+            b.className = 'av-tab-btn px-3.5 py-2 text-xs font-extrabold rounded-t-xl border-b-2 transition whitespace-nowrap ' +
+              (on ? 'border-amber-500 text-amber-800 bg-white' : 'border-transparent text-ink-500 hover:text-ink-900');
+          });
+          document.querySelectorAll('.av-tab-panel').forEach(p => {
+            p.classList.toggle('hidden', p.id !== `avPanel-${tab}`);
+          });
+        }
+
+        function renderAvatarEditor() {
+          const isHuman = draftAv.species === 'human_m' || draftAv.species === 'human_f';
+          document.getElementById('avHumanHairSection').classList.toggle('opacity-40', !isHuman);
+          document.getElementById('avEyelashesToggle').checked = !!draftAv.eyelashes;
+
+          const chipCls = active => active
+            ? 'px-2.5 py-2 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-900 font-extrabold text-[11px] shadow-sm'
+            : 'px-2.5 py-2 rounded-xl border border-cream-300 bg-white text-ink-700 font-bold text-[11px] hover:bg-cream-100';
+
+          document.getElementById('avSpeciesHumanGrid').innerHTML = SPECIES_HUMAN.map(s =>
+            `<button type="button" data-av-set="species:${s.id}" class="${chipCls(draftAv.species === s.id)} flex items-center justify-center gap-1.5"><span class="text-base">${s.icon}</span>${s.name}</button>`
+          ).join('');
+          document.getElementById('avSpeciesAnimalGrid').innerHTML = SPECIES_ANIMAL.map(s =>
+            `<button type="button" data-av-set="species:${s.id}" class="${chipCls(draftAv.species === s.id)} flex flex-col items-center gap-0.5"><span class="text-lg">${s.icon}</span><span>${s.name}</span></button>`
+          ).join('');
+          document.getElementById('avHairStyleGrid').innerHTML = HAIR_STYLES.map(s =>
+            `<button type="button" data-av-set="hairStyle:${s.id}" class="${chipCls(draftAv.hairStyle === s.id)}">${s.name}</button>`
+          ).join('');
+          document.getElementById('avHairColorPalette').innerHTML = HAIR_COLORS.map(c =>
+            `<button type="button" title="${c.name}" data-av-set="hairColor:${c.hex}" class="w-7 h-7 rounded-full border-2 transition ${draftAv.hairColor === c.hex ? 'border-amber-500 scale-110 ring-2 ring-amber-200' : 'border-white shadow'}" style="background:${c.hex}"></button>`
+          ).join('');
+          document.getElementById('avSkinTonePalette').innerHTML = SKIN_TONES.map(c =>
+            `<button type="button" title="${c.name}" data-av-set="skinTone:${c.hex}" class="w-7 h-7 rounded-full border-2 transition ${draftAv.skinTone === c.hex ? 'border-amber-500 scale-110 ring-2 ring-amber-200' : 'border-white shadow'}" style="background:${c.hex}"></button>`
+          ).join('');
+          document.getElementById('avEyeShapeGrid').innerHTML = EYE_SHAPES.map(s =>
+            `<button type="button" data-av-set="eyeShape:${s.id}" class="${chipCls(draftAv.eyeShape === s.id)}">${s.name}</button>`
+          ).join('');
+          document.getElementById('avEyeColorPalette').innerHTML = EYE_COLORS.map(c =>
+            `<button type="button" title="${c.name}" data-av-set="eyeColor:${c.hex}" class="w-7 h-7 rounded-full border-2 transition ${draftAv.eyeColor === c.hex ? 'border-amber-500 scale-110 ring-2 ring-amber-200' : 'border-white shadow'}" style="background:${c.hex}"></button>`
+          ).join('');
+          document.getElementById('avBrowStyleGrid').innerHTML = BROW_STYLES.map(s =>
+            `<button type="button" data-av-set="browStyle:${s.id}" class="${chipCls(draftAv.browStyle === s.id)}">${s.name}</button>`
+          ).join('');
+          document.getElementById('avMouthStyleGrid').innerHTML = MOUTH_STYLES.map(s =>
+            `<button type="button" data-av-set="mouthStyle:${s.id}" class="${chipCls(draftAv.mouthStyle === s.id)}">${s.name}</button>`
+          ).join('');
+          document.getElementById('avOutfitStyleGrid').innerHTML = OUTFIT_STYLES.map(s =>
+            `<button type="button" data-av-set="outfitStyle:${s.id}" class="${chipCls(draftAv.outfitStyle === s.id)} flex flex-col items-center gap-0.5"><span class="text-base">${s.icon}</span><span>${s.name}</span></button>`
+          ).join('');
+          document.getElementById('avOutfitColorPalette').innerHTML = OUTFIT_COLORS.map(c =>
+            `<button type="button" title="${c.name}" data-av-set="outfitColor:${c.hex}" class="w-7 h-7 rounded-full border-2 transition ${draftAv.outfitColor === c.hex ? 'border-amber-500 scale-110 ring-2 ring-amber-200' : 'border-white shadow'}" style="background:${c.hex}"></button>`
+          ).join('');
+          document.getElementById('avAccGrid').innerHTML = ACCESSORIES.map(a => {
+            const on = (draftAv.accessories || []).includes(a.id);
+            return `<button type="button" data-av-acc="${a.id}" class="${chipCls(on)} flex flex-col items-center gap-0.5"><span class="text-base">${a.icon}</span><span>${a.name}</span></button>`;
+          }).join('');
+
+          const activeBg = getActiveBgId(state.currentDate);
+          const bgMeta = WORLD_BGS.find(b => b.id === activeBg) || WORLD_BGS[0];
+          document.getElementById('avBgGrid').innerHTML = WORLD_BGS.map(b =>
+            `<button type="button" data-av-bg="${b.id}" class="${chipCls(activeBg === b.id)} text-left truncate">🌍 ${b.short}</button>`
+          ).join('');
+
+          // Live Preview
+          document.getElementById('avatarPreviewWorldBg').innerHTML = buildWorldBgSvg(activeBg);
+          document.getElementById('avatarPreviewSvgWrap').innerHTML = buildAvatarSvg(draftAv, 'smile');
+          document.getElementById('avatarPreviewBgLabel').textContent = `🌍 ${bgMeta.label}`;
+        }
+
+        document.getElementById('openAvatarModalBtn').addEventListener('click', () => {
+          draftAv = JSON.parse(JSON.stringify(state.data.avatar));
+          if (!Array.isArray(draftAv.accessories)) draftAv.accessories = [];
+          setAvTab(activeAvTab);
+          renderAvatarEditor();
+          avModal.classList.remove('hidden'); avModal.classList.add('flex');
+        });
+
+        avModal.addEventListener('click', e => {
+          const tabBtn = e.target.closest('[data-av-tab]');
+          if (tabBtn) { setAvTab(tabBtn.dataset.avTab); return; }
+
+          const setBtn = e.target.closest('[data-av-set]');
+          if (setBtn) {
+            const [k, v] = setBtn.dataset.avSet.split(':');
+            draftAv[k] = v;
+            renderAvatarEditor();
+            return;
+          }
+
+          const accBtn = e.target.closest('[data-av-acc]');
+          if (accBtn) {
+            const id = accBtn.dataset.avAcc;
+            const list = draftAv.accessories || [];
+            draftAv.accessories = list.includes(id) ? list.filter(x => x !== id) : [...list, id];
+            renderAvatarEditor();
+            return;
+          }
+
+          const bgBtn = e.target.closest('[data-av-bg]');
+          if (bgBtn) {
+            state.data.bgOverrideId = bgBtn.dataset.avBg;
+            saveData();
+            renderAvatarEditor();
+            renderHome();
+          }
+        });
+
+        document.getElementById('avEyelashesToggle').addEventListener('change', e => {
+          draftAv.eyelashes = e.target.checked;
+          renderAvatarEditor();
+        });
+        document.getElementById('clearAccBtn').addEventListener('click', () => {
+          draftAv.accessories = [];
+          renderAvatarEditor();
+        });
+        document.getElementById('modalAutoBgBtn').addEventListener('click', () => {
+          state.data.bgOverrideId = null;
+          saveData();
+          renderAvatarEditor();
+          renderHome();
+          toast('今日の日替わり絶景に戻しました');
+        });
+        document.getElementById('randomAvatarBtn').addEventListener('click', () => {
+          const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+          const allSpecies = [...SPECIES_HUMAN, ...SPECIES_ANIMAL];
+          draftAv = {
+            species: pick(allSpecies).id,
+            hairStyle: pick(HAIR_STYLES).id,
+            hairColor: pick(HAIR_COLORS).hex,
+            skinTone: pick(SKIN_TONES).hex,
+            eyeShape: pick(EYE_SHAPES).id,
+            eyeColor: pick(EYE_COLORS).hex,
+            eyelashes: Math.random() > 0.4,
+            browStyle: pick(BROW_STYLES).id,
+            mouthStyle: pick(MOUTH_STYLES).id,
+            outfitStyle: pick(OUTFIT_STYLES).id,
+            outfitColor: pick(OUTFIT_COLORS).hex,
+            accessories: [pick(ACCESSORIES).id, pick(ACCESSORIES).id].filter((v, i, a) => a.indexOf(v) === i),
+          };
+          renderAvatarEditor();
+        });
+        document.getElementById('shuffleBgBtn').addEventListener('click', () => {
+          const curr = getActiveBgId(state.currentDate);
+          const pool = WORLD_BGS.filter(b => b.id !== curr);
+          state.data.bgOverrideId = pool[Math.floor(Math.random() * pool.length)].id;
+          saveData();
+          renderHome();
+          toast('世界の景色をシャッフルしました！');
+        });
+        document.getElementById('autoBgBtn').addEventListener('click', () => {
+          state.data.bgOverrideId = null;
+          saveData();
+          renderHome();
+          toast('今日の日替わり自動に戻しました');
+        });
+        document.getElementById('closeAvatarModal').addEventListener('click', () => { avModal.classList.add('hidden'); avModal.classList.remove('flex'); });
+        document.getElementById('saveAvatarBtn').addEventListener('click', () => {
+          state.data.avatar = draftAv;
+          saveData();
+          avModal.classList.add('hidden'); avModal.classList.remove('flex');
+          renderHome();
+          toast('アバターを保存しました！');
+        });
+
+        // Backup Modal
+        const bkModal = document.getElementById('backupModal');
+        document.getElementById('openBackupModalBtn').addEventListener('click', () => { bkModal.classList.remove('hidden'); bkModal.classList.add('flex'); });
+        document.getElementById('closeBackupModal').addEventListener('click', () => { bkModal.classList.add('hidden'); bkModal.classList.remove('flex'); });
+        document.getElementById('exportJsonBtn').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = `dayrank-rpg-${todayStr()}.json`; a.click();
+          URL.revokeObjectURL(url); toast('JSONバックアップを出力しました');
+        });
+        document.getElementById('importJsonInput').addEventListener('change', e => {
+          const f = e.target.files[0]; if (!f) return;
+          const r = new FileReader();
+          r.onload = ev => {
+            try {
+              const p = JSON.parse(ev.target.result);
+              if (Array.isArray(p.tasks)) {
+                state.data = { ...createSampleData(), ...p };
+                saveData(); initSidebarAndSelects(); renderView(); bkModal.classList.add('hidden'); bkModal.classList.remove('flex'); toast('データを復元しました');
+              } else toast('無効なJSON形式です');
+            } catch { toast('読み込みに失敗しました'); }
+          };
+          r.readAsText(f);
+        });
+        document.getElementById('resetDemoBtn').addEventListener('click', () => {
+          state.data = createSampleData(); saveData(); initSidebarAndSelects(); renderView(); bkModal.classList.add('hidden'); bkModal.classList.remove('flex'); toast('サンプルデータに戻しました');
+        });
+
+        // Category Manager Modal
+        const catModal = document.getElementById('catManagerModal');
+        let selectedCatColorId = 'indigo';
+
+        function renderCatColorPicker() {
+          document.getElementById('catColorPicker').innerHTML = CAT_COLOR_THEMES.map(t =>
+            `<button type="button" title="${t.name}" data-cat-color="${t.id}" class="w-7 h-7 rounded-full border-2 transition ${selectedCatColorId === t.id ? 'border-ink-900 scale-110 ring-2 ring-amber-300' : 'border-white shadow'}" style="background:${t.swatch}"></button>`
+          ).join('');
+        }
+
+        function resetCatForm() {
+          document.getElementById('catEditId').value = '';
+          document.getElementById('catNameInput').value = '';
+          document.getElementById('catIconInput').value = '✨';
+          selectedCatColorId = 'indigo';
+          document.getElementById('catFormTitle').textContent = '新規カテゴリを追加';
+          document.getElementById('catSaveBtn').textContent = '＋ カテゴリを追加する';
+          document.getElementById('catCancelEditBtn').classList.add('hidden');
+          renderCatColorPicker();
+        }
+
+        function renderCatManagerList() {
+          const cats = getCategories();
+          document.getElementById('catManagerList').innerHTML = cats.map(c => `
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-cream-50">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-lg border flex items-center justify-center text-sm ${c.badge}">${c.icon}</span>
+                <span class="text-xs font-extrabold text-ink-900 truncate">${escapeHtml(c.name)}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-cat-edit="${c.id}" class="px-2.5 py-1 rounded-lg bg-cream-100 hover:bg-amber-100 text-[11px] font-bold text-ink-700 transition">編集</button>
+                ${cats.length > 1 ? `<button type="button" data-cat-del="${c.id}" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-[11px] font-bold text-rose-600 transition">削除</button>` : ''}
+              </div>
+            </div>
+          `).join('');
+        }
+
+        document.getElementById('openCatManagerBtn').addEventListener('click', () => {
+          resetCatForm();
+          renderCatManagerList();
+          catModal.classList.remove('hidden'); catModal.classList.add('flex');
+        });
+        document.getElementById('closeCatManagerModal').addEventListener('click', () => {
+          catModal.classList.add('hidden'); catModal.classList.remove('flex');
+        });
+        document.getElementById('catCancelEditBtn').addEventListener('click', resetCatForm);
+
+        catModal.addEventListener('click', e => {
+          const colBtn = e.target.closest('[data-cat-color]');
+          if (colBtn) {
+            selectedCatColorId = colBtn.dataset.catColor;
+            renderCatColorPicker();
+            return;
+          }
+          const editBtn = e.target.closest('[data-cat-edit]');
+          if (editBtn) {
+            const c = state.data.categories.find(x => x.id === editBtn.dataset.catEdit);
+            if (!c) return;
+            document.getElementById('catEditId').value = c.id;
+            document.getElementById('catNameInput').value = c.name;
+            document.getElementById('catIconInput').value = c.icon;
+            selectedCatColorId = c.colorId || 'indigo';
+            document.getElementById('catFormTitle').textContent = `「${c.name}」を編集`;
+            document.getElementById('catSaveBtn').textContent = '変更を保存する';
+            document.getElementById('catCancelEditBtn').classList.remove('hidden');
+            renderCatColorPicker();
+            return;
+          }
+          const delBtn = e.target.closest('[data-cat-del]');
+          if (delBtn) {
+            if (state.data.categories.length <= 1) { toast('カテゴリは1つ以上必要です'); return; }
+            const targetId = delBtn.dataset.catDel;
+            state.data.categories = state.data.categories.filter(x => x.id !== targetId);
+            if (state.activeCategory === targetId) state.activeCategory = state.data.categories[0].id;
+            if (state.todayCatFilter === targetId) state.todayCatFilter = 'all';
+            saveData();
+            initSidebarAndSelects();
+            renderCatManagerList();
+            renderView();
+            toast('カテゴリを削除しました');
+          }
+        });
+
+        document.getElementById('catManagerForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const editId = document.getElementById('catEditId').value;
+          const name = document.getElementById('catNameInput').value.trim();
+          const icon = document.getElementById('catIconInput').value.trim() || '✨';
+          if (!name) return;
+          if (!Array.isArray(state.data.categories)) state.data.categories = defaultCategories();
+
+          if (editId) {
+            const target = state.data.categories.find(x => x.id === editId);
+            if (target) {
+              target.name = name;
+              target.icon = icon;
+              target.colorId = selectedCatColorId;
+            }
+            toast(`カテゴリ「${name}」を更新しました`);
+          } else {
+            state.data.categories.push({ id: 'cat_' + genId(), name, icon, colorId: selectedCatColorId });
+            toast(`カテゴリ「${name}」を追加しました`);
+          }
+          saveData();
+          initSidebarAndSelects();
+          resetCatForm();
+          renderCatManagerList();
+          renderView();
+        });
+
+        // Personalize / Onboarding Modal
+        const setupModal = document.getElementById('setupModal');
+        let selectedPresetId = 'student';
+
+        function renderSetupPresets() {
+          document.getElementById('setupPresetGrid').innerHTML = LIFESTYLE_PRESETS.map(p => {
+            const on = selectedPresetId === p.id;
+            return `<button type="button" data-setup-preset="${p.id}" class="text-left p-2.5 rounded-2xl border-2 transition ${on ? 'border-amber-500 bg-amber-50 shadow-sm' : 'border-cream-300 bg-white hover:bg-cream-100'}">
+              <div class="text-sm font-extrabold text-ink-900">${p.icon} ${p.name}</div>
+              <div class="text-[10px] text-ink-500 mt-0.5">${p.desc}</div>
+            </button>`;
+          }).join('');
+        }
+
+        function openSetupModal(isFirstTime = false) {
+          document.getElementById('setupNameInput').value = state.data.userName || '';
+          document.getElementById('setupReplaceCats').checked = isFirstTime;
+          renderSetupPresets();
+          setupModal.classList.remove('hidden');
+          setupModal.classList.add('flex');
+        }
+
+        document.getElementById('openSetupModalBtn').addEventListener('click', () => openSetupModal(false));
+        document.getElementById('closeSetupModalBtn').addEventListener('click', () => {
+          setupModal.classList.add('hidden');
+          setupModal.classList.remove('flex');
+        });
+        setupModal.addEventListener('click', e => {
+          const btn = e.target.closest('[data-setup-preset]');
+          if (btn) {
+            selectedPresetId = btn.dataset.setupPreset;
+            document.getElementById('setupReplaceCats').checked = true;
+            renderSetupPresets();
+          }
+        });
+        document.getElementById('setupForm').addEventListener('submit', e => {
+          e.preventDefault();
+          state.data.userName = document.getElementById('setupNameInput').value.trim();
+          state.data.setupCompleted = true;
+          if (document.getElementById('setupReplaceCats').checked) {
+            const preset = LIFESTYLE_PRESETS.find(p => p.id === selectedPresetId);
+            if (preset) {
+              state.data.categories = JSON.parse(JSON.stringify(preset.categories));
+              state.activeCategory = state.data.categories[0].id;
+              state.todayCatFilter = 'all';
+            }
+          }
+          saveData();
+          initSidebarAndSelects();
+          setupModal.classList.add('hidden');
+          setupModal.classList.remove('flex');
+          renderView();
+          toast(`${state.data.userName || 'あなた'}専用のアプリに更新しました！`);
+        });
+
+        // Show onboarding automatically on first visit
+        if (!state.data.setupCompleted) {
+          setTimeout(() => openSetupModal(true), 250);
+        }
+      }
+
+      initSidebarAndSelects();
+      bindEvents();
+      renderView();
+    })();
+  </script>
+</body>
+</html>
