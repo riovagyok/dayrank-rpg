@@ -258,6 +258,12 @@
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
         <span class="text-[10px] font-bold">履歴</span>
       </button>
+
+      <!-- Friends Rank Board Icon -->
+      <button data-nav="friends" title="仲間のランク" class="nav-btn w-12 sm:w-14 py-2 rounded-2xl flex flex-col items-center gap-0.5 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="text-[10px] font-bold">仲間</span>
+      </button>
     </aside>
 
     <!-- Main Dynamic Workspace -->
@@ -560,6 +566,57 @@
           </div>
         </div>
       </section>
+
+      <!-- ================= VIEW 6: FRIENDS RANK BOARD ================= -->
+      <section id="view-friends" class="view-panel hidden max-w-4xl mx-auto space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold text-ink-900 flex items-center gap-2">
+              <span>👥</span> 仲間のランクボード
+            </h1>
+            <p class="text-xs text-ink-500 mt-0.5">公開されるのは「ユーザーネーム」「ランク」「アイコン」のみ。タスク内容は見えません。</p>
+          </div>
+        </div>
+
+        <!-- My Public Share Card -->
+        <div class="paper-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div id="myShareAvatar" class="w-16 h-16 shrink-0"></div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span id="myShareName" class="text-sm font-extrabold text-ink-900 truncate">あなた</span>
+                <span id="myShareRank" class="px-2 py-0.5 rounded-lg text-[10px] font-black rank-none">未決定</span>
+              </div>
+              <p class="text-[11px] text-ink-500 mt-1">あなたをボードに公開する設定：</p>
+              <label class="mt-1 inline-flex items-center gap-1.5 cursor-pointer text-xs font-bold text-ink-700 select-none">
+                <input id="publishRankToggle" type="checkbox" class="w-4 h-4 accent-amber-500 rounded">
+                <span>名前・ランク・アイコンを仲間に公開する</span>
+              </label>
+            </div>
+          </div>
+          <div class="flex flex-col sm:items-end gap-1.5 shrink-0 w-full sm:w-auto">
+            <button id="copyShareCodeBtn" type="button" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow border-b-2 border-indigo-800 transition">
+              共有コードをコピー
+            </button>
+            <span class="text-[10px] text-ink-500 text-center sm:text-right">※LINE等で送って相手に追加してもらえます</span>
+          </div>
+        </div>
+
+        <!-- Add Friend by Share Code (Works everywhere including Vercel!) -->
+        <div class="paper-card rounded-2xl p-4">
+          <form id="addFriendCodeForm" class="flex flex-col sm:flex-row gap-2.5">
+            <input id="friendCodeInput" type="text" placeholder="友達の共有コード（DR-...）を貼り付けて追加" class="flex-1 px-4 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-xs sm:text-sm">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-sm border-b-2 border-emerald-800 transition whitespace-nowrap">
+              ＋ 仲間を追加
+            </button>
+          </form>
+        </div>
+
+        <!-- Friends Grid (Name, Rank, Icon ONLY) -->
+        <div id="friendsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </section>
     </main>
   </div>
 
@@ -696,7 +753,7 @@
       <form id="tbModalForm" class="space-y-3">
         <div>
           <label class="block text-xs font-bold text-ink-700 mb-1">予定・タスク名</label>
-          <input id="tbTitle" type="text" required placeholder="例：卒論 第3章の推敲" class="w-full px-3.5 py-2 rounded-xl bg-white border border-cream-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          <input id="tbTitle" type="text" required placeholder="例：集中タスク・読書・ミーティング" class="w-full px-3.5 py-2 rounded-xl bg-white border border-cream-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
@@ -730,7 +787,7 @@
         <div class="font-extrabold flex items-center gap-1.5">
           <span>☁️</span> クラウド自動同期（スマホ・PC対応）
         </div>
-        <p class="text-[11px] opacity-90">このブラウザから行われた変更は自動的にクラウドへ保存され、同じ環境で開いたスマホ・PC間でリアルタイムに反映されます。</p>
+        <p class="text-[11px] opacity-90">このブラウザから行われた変更は自動的に保存されます。別の端末へデータを移したい場合は、下のJSONエクスポート／インポートをご利用ください。</p>
       </div>
       <p class="text-xs text-ink-500 leading-relaxed">
         万が一のバックアップ用に、JSONファイルとして書き出し・読み込みもできます。
@@ -741,7 +798,7 @@
           JSONからインポート
           <input id="importJsonInput" type="file" accept=".json" class="hidden">
         </label>
-        <button id="resetDemoBtn" type="button" class="w-full py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-bold transition">サンプルデータに初期化する</button>
+        <button id="resetDemoBtn" type="button" class="w-full py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-bold transition">データを初期状態にリセットする</button>
       </div>
     </div>
   </div>
@@ -753,7 +810,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const updateSyncUI = (status, label) => {
       const dot = document.getElementById('syncDot');
@@ -785,9 +842,42 @@
         const user = auth.currentUser;
         if (user) {
           const docRef = doc(db, 'artifacts', appId, 'users', user.uid, 'dayrank_state', 'main');
+          const publicColRef = collection(db, 'artifacts', appId, 'public', 'data', 'dayrank_profiles');
+          const myPublicDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'dayrank_profiles', user.uid);
           let isRemoteUpdate = false;
 
-          // Listen for real-time updates from other devices
+          onSnapshot(publicColRef, (snap) => {
+            const profiles = [];
+            snap.forEach((d) => {
+              const p = d.data();
+              if (p && p.userId) profiles.push(p);
+            });
+            if (window.__dayrankApplyPublicProfiles) {
+              window.__dayrankApplyPublicProfiles(profiles, user.uid);
+            }
+          }, (error) => {
+            console.error('Public profiles onSnapshot error:', error);
+          });
+
+          window.__dayrankPublishProfile = async (profileObj, shouldPublish) => {
+            if (!auth.currentUser) return;
+            try {
+              if (!shouldPublish) {
+                await deleteDoc(myPublicDocRef);
+              } else {
+                await setDoc(myPublicDocRef, {
+                  userId: auth.currentUser.uid,
+                  userName: String(profileObj.userName || '冒険者').slice(0, 20),
+                  rank: profileObj.rank || 'none',
+                  avatar: JSON.stringify(profileObj.avatar || {}),
+                  updatedAt: Date.now()
+                });
+              }
+            } catch (err) {
+              console.error('Publish profile failed:', err);
+            }
+          };
+
           onSnapshot(docRef, (snap) => {
             if (snap.exists()) {
               const remoteData = snap.data();
@@ -810,7 +900,6 @@
             updateSyncUI('error', '同期オフライン');
           });
 
-          // Expose cloud save hook to the main app
           window.__dayrankCloudSave = async (dataObj) => {
             if (isRemoteUpdate || !auth.currentUser) return;
             try {
@@ -827,7 +916,7 @@
           };
         }
       } else {
-        updateSyncUI('error', 'ローカルモード');
+        updateSyncUI('synced', '端末保存');
       }
     } catch (e) {
       console.error('Cloud sync initialization error:', e);
@@ -936,11 +1025,8 @@
 
       function defaultCategories() {
         return [
-          { id: 'thesis', name: '卒論', icon: '🎓', colorId: 'indigo' },
-          { id: 'orc', name: 'ORC', icon: '🌿', colorId: 'emerald' },
-          { id: 'sidejob', name: '副業', icon: '💼', colorId: 'amber' },
-          { id: 'study', name: '資格勉強', icon: '📖', colorId: 'sky' },
-          { id: 'moving', name: '引っ越し準備', icon: '📦', colorId: 'rose' },
+          { id: 'focus', name: '仕事・勉強', icon: '🔥', colorId: 'indigo' },
+          { id: 'private', name: 'プライベート', icon: '🌿', colorId: 'emerald' },
           { id: 'other', name: 'その他', icon: '🗂️', colorId: 'stone' },
         ];
       }
@@ -1245,43 +1331,31 @@
         };
       }
 
+      // 汎用的な初期状態（個人情報を一切含まないクリーンなスタート）
       function createSampleData() {
-        const t = todayStr();
-        const y = addDays(t, -1);
         return {
-          xp: 145,
+          xp: 0,
           userName: '',
           setupCompleted: false,
+          publishRank: false,
+          friends: [],
           avatar: defaultAvatar(),
           bgOverrideId: null,
           categories: defaultCategories(),
-          tasks: [
-            { id: genId(), title: '卒論 第3章の考察パート修正', date: t, category: 'thesis', completed: false },
-            { id: genId(), title: 'ORC 引き継ぎ資料の最終確認', date: t, category: 'orc', completed: true },
-            { id: genId(), title: '副業 クライアント連絡＆構成案送付', date: t, category: 'sidejob', completed: false },
-            { id: genId(), title: '簿記3級 仕訳問題30問', date: t, category: 'study', completed: false },
-            { id: genId(), title: '引っ越し業者の見積もりメール確認', date: t, category: 'moving', completed: false },
-            { id: genId(), title: '卒論 参考文献リストの整理', date: y, category: 'thesis', completed: true },
-            { id: genId(), title: 'ORC 定例ミーティング議事録', date: y, category: 'orc', completed: true },
-          ],
-          timeblocks: [
-            { id: genId(), date: t, title: '卒論 第3章の考察パート修正', startTime: '09:30', endTime: '11:30', category: 'thesis', completed: false },
-            { id: genId(), date: t, title: 'ORC 引き継ぎ資料の最終確認', startTime: '13:30', endTime: '15:00', category: 'orc', completed: true },
-            { id: genId(), date: t, title: '副業 構成案作成', startTime: '16:00', endTime: '17:00', category: 'sidejob', completed: false },
-            { id: genId(), date: t, title: '簿記3級 仕訳トレーニング', startTime: '20:00', endTime: '21:00', category: 'study', completed: false },
-          ],
-          reviews: {
-            [y]: { rank: 'A', note: '卒論の文献整理とORC定例を計画通り進められた！', bonusGiven: true }
-          }
+          tasks: [],
+          timeblocks: [],
+          reviews: {}
         };
       }
 
       let state = {
         currentDate: todayStr(),
-        view: 'home', // home | today | planner | category | history
-        activeCategory: 'thesis',
+        view: 'home', // home | today | planner | category | history | friends
+        activeCategory: 'focus',
         todayCatFilter: 'all',
         draftRank: null,
+        publicProfiles: [],
+        myUid: null,
         data: loadData()
       };
 
@@ -1296,6 +1370,8 @@
             xp: typeof p.xp === 'number' ? p.xp : 0,
             userName: typeof p.userName === 'string' ? p.userName : '',
             setupCompleted: Boolean(p.setupCompleted),
+            publishRank: Boolean(p.publishRank),
+            friends: Array.isArray(p.friends) ? p.friends : [],
             avatar: mergedAv,
             bgOverrideId: p.bgOverrideId || null,
             categories: Array.isArray(p.categories) && p.categories.length ? p.categories : defaultCategories(),
@@ -1314,12 +1390,25 @@
           if (typeof window.__dayrankCloudSave === 'function') {
             window.__dayrankCloudSave(state.data);
           }
+          if (typeof window.__dayrankPublishProfile === 'function') {
+            const r = state.data.reviews[state.currentDate];
+            window.__dayrankPublishProfile({
+              userName: state.data.userName || '冒険者',
+              rank: (r && r.rank) ? r.rank : 'none',
+              avatar: state.data.avatar
+            }, Boolean(state.data.publishRank));
+          }
         } catch (e) {
           console.error('Failed to save data:', e);
         }
       }
 
-      // Hook for receiving real-time updates from cloud sync
+      window.__dayrankApplyPublicProfiles = (profiles, uid) => {
+        state.publicProfiles = Array.isArray(profiles) ? profiles : [];
+        state.myUid = uid || null;
+        if (state.view === 'friends') renderFriends();
+      };
+
       window.__dayrankApplyRemote = (remoteData) => {
         if (!remoteData || !Array.isArray(remoteData.tasks)) return;
         const mergedAv = remoteData.avatar ? { ...defaultAvatar(), ...remoteData.avatar } : defaultAvatar();
@@ -1328,6 +1417,8 @@
           xp: typeof remoteData.xp === 'number' ? remoteData.xp : 0,
           userName: typeof remoteData.userName === 'string' ? remoteData.userName : '',
           setupCompleted: Boolean(remoteData.setupCompleted),
+          publishRank: Boolean(remoteData.publishRank),
+          friends: Array.isArray(remoteData.friends) ? remoteData.friends : [],
           avatar: mergedAv,
           bgOverrideId: remoteData.bgOverrideId || null,
           categories: Array.isArray(remoteData.categories) && remoteData.categories.length ? remoteData.categories : defaultCategories(),
@@ -1414,7 +1505,6 @@
         </svg>`;
       }
 
-      // Custom 3D-Stylized Animated Feature SVG Avatar Builder (Human M/F + 8 Animals)
       function buildAvatarSvg(av, expression = 'smile') {
         const isHuman = av.species === 'human_m' || av.species === 'human_f';
         const accList = Array.isArray(av.accessories) ? av.accessories : [];
@@ -1422,7 +1512,6 @@
 
         const uid = 'av_' + Math.random().toString(36).slice(2, 7);
 
-        // Animal rich color palettes
         const animalColors = {
           penguin: { head: '#1e293b', headLight: '#334155', face: '#f8fafc', ear: '' },
           lion: { head: '#ea580c', headLight: '#fb923c', face: '#fef3c7', ear: '#9a3412' },
@@ -1440,7 +1529,6 @@
         const ec = av.eyeColor || '#3a2a22';
         const oc = av.outfitColor || '#4338ca';
 
-        // 1. Hair (layered, shiny, natural volume for Humans)
         let hairBack = '', hairFront = '';
         if (isHuman) {
           const sheen = `<path d="M68,66 Q100,48 132,66" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.22"/>`;
@@ -1461,7 +1549,7 @@
               hairFront = `<path d="M50,88 C50,34 150,34 150,88 C138,64 120,56 100,62 C80,56 62,64 50,88 Z" fill="url(#hairG_${uid})"/>${sheen}`; break;
             case 'semi':
               hairBack = `<path d="M44,82 C38,154 54,182 74,182 L126,182 C146,182 162,154 156,82 Z" fill="url(#hairG_${uid})"/>`;
-              hairFront = `<path d="M52,88 C52,36 148,36 148,88 C136,64 118,58 100,64 C82,58 64,64 52,88 Z" fill="url(#hairG_${uid})"/>${sheen}`; break;
+              hairFront = `<path d="M52,88 C52,36 148,36 148,88 C136,64 120,58 100,64 C80,58 64,64 52,88 Z" fill="url(#hairG_${uid})"/>${sheen}`; break;
             case 'ponytail':
               hairBack = `<ellipse cx="148" cy="74" rx="22" ry="18" fill="url(#hairG_${uid})"/><path d="M150,78 Q182,114 154,152 Q138,124 138,84 Z" fill="url(#hairG_${uid})"/>`;
               hairFront = `<path d="M52,86 C52,36 148,36 148,86 C136,64 118,56 100,62 C82,56 64,64 52,86 Z" fill="url(#hairG_${uid})"/>${sheen}`; break;
@@ -1477,7 +1565,6 @@
           }
         }
 
-        // 2. Animal Ears / Mane / Muzzle (3D Animated Movie Style)
         let animalBack = '', animalFront = '';
         if (!isHuman) {
           const ac = animalColors[av.species] || animalColors.cat;
@@ -1518,7 +1605,6 @@
           }
         }
 
-        // 3. Multi-layered Expressive Eyes (sclera + radial iris + pupil + dual catchlights)
         let eyes = '';
         if (expression === 'happy') {
           eyes = `<path d="M74,96 Q84,84 94,96" stroke="#2d2926" stroke-width="3.4" stroke-linecap="round" fill="none"/>
@@ -1549,7 +1635,6 @@
           }
         }
 
-        // 4. Eyebrows (6 styles)
         const bc = isHuman ? hc : '#334155';
         let brows = '';
         switch (av.browStyle) {
@@ -1561,7 +1646,6 @@
           default: brows = `<path d="M72,82 Q82,79 91,82" stroke="${bc}" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M109,82 Q118,79 128,82" stroke="${bc}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
         }
 
-        // 5. Mouth (8 styles)
         let mouth = '';
         if (av.species !== 'penguin' && av.species !== 'elephant') {
           switch (av.mouthStyle) {
@@ -1576,7 +1660,6 @@
           }
         }
 
-        // 6. Outfit (10 patterns with gradient shading)
         let outfitSvg = `<path d="M44,200 C44,146 72,132 100,132 C128,132 156,146 156,200 Z" fill="url(#outfitG_${uid})"/>`;
         if (av.outfitStyle === 'jacket') outfitSvg += `<path d="M84,132 L100,166 L116,132" fill="#fff"/><path d="M74,132 L94,174 L84,132 Z M126,132 L106,174 L116,132 Z" fill="#0f172a" opacity="0.25"/>`;
         if (av.outfitStyle === 'hoodie') outfitSvg += `<path d="M76,134 Q100,154 124,134" stroke="#fff" stroke-width="3" fill="none" opacity="0.65"/><line x1="92" y1="146" x2="92" y2="170" stroke="#fff" stroke-width="2"/><line x1="108" y1="146" x2="108" y2="170" stroke="#fff" stroke-width="2"/>`;
@@ -1589,7 +1672,6 @@
         if (av.outfitStyle === 'dress') outfitSvg += `<path d="M74,132 Q100,154 126,132" fill="#fff" opacity="0.85"/><path d="M62,175 Q100,166 138,175" stroke="#fff" stroke-width="3" fill="none" opacity="0.7"/>`;
         if (av.outfitStyle === 'kimono') outfitSvg += `<path d="M78,132 L116,178 M122,132 L94,162" stroke="#fff" stroke-width="6"/><rect x="52" y="176" width="96" height="16" fill="#f59e0b"/>`;
 
-        // 7. Accessories (15 multi-select!)
         let accBack = '', accFront = '';
         if (hasAcc('backpack')) accBack += `<rect x="40" y="132" width="120" height="62" rx="18" fill="#7c2d12" opacity="0.85"/>`;
         if (hasAcc('scarf')) accFront += `<path d="M68,132 Q100,148 132,132 L134,148 Q100,164 66,148 Z" fill="#ef4444"/><rect x="108" y="142" width="16" height="36" rx="4" fill="#dc2626"/>`;
@@ -1723,7 +1805,7 @@
       function renderView() {
         updateNavStyles();
         renderHeader();
-        ['home', 'today', 'planner', 'category', 'history'].forEach(v => {
+        ['home', 'today', 'planner', 'category', 'history', 'friends'].forEach(v => {
           document.getElementById(`view-${v}`).classList.toggle('hidden', v !== state.view);
         });
         if (state.view === 'home') renderHome();
@@ -1731,6 +1813,7 @@
         if (state.view === 'planner') renderPlanner();
         if (state.view === 'category') renderCategory();
         if (state.view === 'history') renderHistory();
+        if (state.view === 'friends') renderFriends();
       }
 
       function renderHome() {
@@ -1738,7 +1821,6 @@
         const r = state.data.reviews[state.currentDate];
         const lvInfo = getLevelInfo(state.data.xp);
 
-        // World Scenic Background
         const bgId = getActiveBgId(state.currentDate);
         const bgMeta = WORLD_BGS.find(b => b.id === bgId) || WORLD_BGS[0];
         document.getElementById('homeWorldBg').innerHTML = buildWorldBgSvg(bgId);
@@ -1871,7 +1953,6 @@
         const PX_H = 60;
         let html = '';
 
-        // Hour grid rows (clickable to quick add)
         for (let h = START_H; h <= 24; h++) {
           const top = (h - START_H) * PX_H;
           html += `
@@ -1885,7 +1966,6 @@
           }
         }
 
-        // Current time red line if viewing today
         if (state.currentDate === todayStr()) {
           const now = new Date();
           const nowMin = now.getHours() * 60 + now.getMinutes();
@@ -1898,7 +1978,6 @@
           }
         }
 
-        // Time Blocks
         blocks.forEach(b => {
           const s = Math.max(START_H * 60, timeToMin(b.startTime));
           const e = Math.min(24 * 60, Math.max(s + 20, timeToMin(b.endTime)));
@@ -1920,7 +1999,6 @@
 
         document.getElementById('plannerTimelineGrid').innerHTML = html;
 
-        // Right Pane Today Tasks
         const dayTasks = state.data.tasks.filter(t => t.date === state.currentDate);
         dayTasks.sort((a, b) => Number(a.completed) - Number(b.completed));
         document.getElementById('plannerTaskCount').textContent = dayTasks.length;
@@ -1983,6 +2061,96 @@
           : `<div class="p-8 text-center text-sm text-ink-500 font-hand">まだランク履歴がありません。「今日」ページでランクを決定してみましょう。</div>`;
       }
 
+      function encodeShareCode() {
+        const r = state.data.reviews[state.currentDate];
+        const payload = {
+          n: (state.data.userName || '冒険者').slice(0, 20),
+          r: (r && r.rank && RANK_META[r.rank]) ? r.rank : 'none',
+          a: state.data.avatar
+        };
+        const bytes = new TextEncoder().encode(JSON.stringify(payload));
+        let bin = '';
+        bytes.forEach(b => { bin += String.fromCharCode(b); });
+        return 'DR-' + btoa(bin);
+      }
+
+      function decodeShareCode(code) {
+        const trimmed = String(code || '').trim();
+        if (!trimmed.startsWith('DR-')) return null;
+        try {
+          const bin = atob(trimmed.slice(3));
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const obj = JSON.parse(new TextDecoder().decode(bytes));
+          if (!obj || typeof obj.n !== 'string') return null;
+          return {
+            id: 'fr_' + genId(),
+            userName: obj.n.slice(0, 20),
+            rank: (obj.r && RANK_META[obj.r]) ? obj.r : 'none',
+            avatar: obj.a ? { ...defaultAvatar(), ...obj.a } : defaultAvatar(),
+            source: 'code'
+          };
+        } catch {
+          return null;
+        }
+      }
+
+      function renderFriends() {
+        const r = state.data.reviews[state.currentDate];
+        const myRank = (r && r.rank && RANK_META[r.rank]) ? r.rank : 'none';
+        document.getElementById('myShareAvatar').innerHTML = buildAvatarSvg(state.data.avatar, myRank === 'S' ? 'happy' : 'smile');
+        document.getElementById('myShareName').textContent = state.data.userName || 'あなた';
+        const myBadge = document.getElementById('myShareRank');
+        myBadge.className = 'px-2.5 py-0.5 rounded-lg text-[11px] font-black ' + (myRank !== 'none' ? RANK_META[myRank].cls : 'rank-none');
+        myBadge.textContent = myRank !== 'none' ? `${myRank} ランク` : '未決定';
+        document.getElementById('publishRankToggle').checked = Boolean(state.data.publishRank);
+
+        const list = [];
+        // Cloud-shared public profiles (exclude self)
+        (state.publicProfiles || []).forEach(p => {
+          if (state.myUid && p.userId === state.myUid) return;
+          let av = defaultAvatar();
+          try { if (p.avatar) av = { ...defaultAvatar(), ...(typeof p.avatar === 'string' ? JSON.parse(p.avatar) : p.avatar) }; } catch {}
+          list.push({
+            id: p.userId,
+            userName: p.userName || '冒険者',
+            rank: (p.rank && RANK_META[p.rank]) ? p.rank : 'none',
+            avatar: av,
+            source: 'cloud'
+          });
+        });
+        // Manually added friends via share code
+        (state.data.friends || []).forEach(f => {
+          list.push({
+            id: f.id,
+            userName: f.userName || '冒険者',
+            rank: (f.rank && RANK_META[f.rank]) ? f.rank : 'none',
+            avatar: f.avatar ? { ...defaultAvatar(), ...f.avatar } : defaultAvatar(),
+            source: 'code'
+          });
+        });
+
+        const grid = document.getElementById('friendsGrid');
+        if (!list.length) {
+          grid.innerHTML = `<div class="col-span-full paper-card rounded-2xl p-8 text-center text-sm text-ink-500 font-hand">まだ仲間が登録されていません。上の「共有コードをコピー」を友達に送り、相手のコードを追加してみましょう！</div>`;
+          return;
+        }
+
+        grid.innerHTML = list.map(item => {
+          const meta = item.rank !== 'none' ? RANK_META[item.rank] : null;
+          return `
+            <div class="paper-card rounded-3xl p-4 flex flex-col items-center text-center relative">
+              ${item.source === 'code' ? `<button type="button" data-del-friend="${item.id}" title="削除" class="absolute top-2.5 right-2.5 text-ink-300 hover:text-rose-600 text-xs font-bold px-1.5 py-0.5">✕</button>` : ''}
+              <div class="w-20 h-20 mb-2">${buildAvatarSvg(item.avatar, item.rank === 'S' ? 'happy' : 'smile')}</div>
+              <div class="text-sm font-extrabold text-ink-900 truncate max-w-full">${escapeHtml(item.userName)}</div>
+              <div class="mt-2 px-3 py-1 rounded-xl text-xs font-black ${meta ? meta.cls : 'rank-none'}">
+                ${meta ? `${meta.label} ランク` : '未決定'}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
       // ================= EVENTS =================
       function openTbModal(defaults = {}) {
         document.getElementById('tbTitle').value = defaults.title || '';
@@ -2001,7 +2169,6 @@
       }
 
       function bindEvents() {
-        // Global delegated clicks
         document.body.addEventListener('click', e => {
           const navBtn = e.target.closest('[data-nav]');
           if (navBtn) { state.view = navBtn.dataset.nav; renderView(); return; }
@@ -2086,9 +2253,56 @@
             renderView();
             return;
           }
+
+          const delFriend = e.target.closest('[data-del-friend]');
+          if (delFriend) {
+            state.data.friends = (state.data.friends || []).filter(f => f.id !== delFriend.dataset.delFriend);
+            saveData();
+            renderFriends();
+            toast('仲間をリストから削除しました');
+            return;
+          }
         });
 
-        // Date switching
+        document.getElementById('publishRankToggle').addEventListener('change', e => {
+          state.data.publishRank = e.target.checked;
+          saveData();
+          toast(e.target.checked ? '名前・ランク・アイコンを公開しました' : '公開をオフにしました');
+        });
+
+        document.getElementById('copyShareCodeBtn').addEventListener('click', () => {
+          const code = encodeShareCode();
+          const ta = document.createElement('textarea');
+          ta.value = code;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            toast('共有コードをコピーしました！友達に送ってください');
+          } catch {
+            toast('コピーに失敗しました');
+          }
+          document.body.removeChild(ta);
+        });
+
+        document.getElementById('addFriendCodeForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const input = document.getElementById('friendCodeInput');
+          const parsed = decodeShareCode(input.value);
+          if (!parsed) {
+            toast('正しい共有コード（DR-...）を入力してください');
+            return;
+          }
+          if (!Array.isArray(state.data.friends)) state.data.friends = [];
+          state.data.friends.push(parsed);
+          input.value = '';
+          saveData();
+          renderFriends();
+          toast(`${parsed.userName}さんを仲間ボードに追加しました！`);
+        });
+
         const setDate = d => { if (d) { state.currentDate = d; renderView(); } };
         document.getElementById('prevDayBtn').addEventListener('click', () => setDate(addDays(state.currentDate, -1)));
         document.getElementById('nextDayBtn').addEventListener('click', () => setDate(addDays(state.currentDate, 1)));
@@ -2105,7 +2319,6 @@
           setTimeout(() => document.getElementById('rankEvaluationPanel')?.scrollIntoView({ behavior: 'smooth' }), 60);
         });
 
-        // Add task forms
         document.getElementById('todayAddTaskForm').addEventListener('submit', e => {
           e.preventDefault();
           const title = document.getElementById('todayTaskTitle').value.trim();
@@ -2139,7 +2352,6 @@
           renderView();
         });
 
-        // Review / Rank Save
         document.getElementById('saveReviewBtn').addEventListener('click', () => {
           if (!state.draftRank) { toast('S〜Cのランクを選択してください'); return; }
           const note = document.getElementById('dailyReviewNote').value.trim();
@@ -2164,7 +2376,6 @@
           toast('この日のランク評価をクリアしました');
         });
 
-        // Time block modal
         document.getElementById('openTbModalBtn').addEventListener('click', () => openTbModal());
         document.getElementById('closeTbModal').addEventListener('click', closeTbModal);
         document.getElementById('tbModalForm').addEventListener('submit', e => {
@@ -2181,7 +2392,7 @@
           toast('タイムラインに配置しました！');
         });
 
-        // Avatar Customizer Modal (Tabbed Editor)
+        // Avatar Customizer Modal
         const avModal = document.getElementById('avatarModal');
         let draftAv = defaultAvatar();
         let activeAvTab = 'species';
@@ -2251,7 +2462,6 @@
             `<button type="button" data-av-bg="${b.id}" class="${chipCls(activeBg === b.id)} text-left truncate">🌍 ${b.short}</button>`
           ).join('');
 
-          // Live Preview
           document.getElementById('avatarPreviewWorldBg').innerHTML = buildWorldBgSvg(activeBg);
           document.getElementById('avatarPreviewSvgWrap').innerHTML = buildAvatarSvg(draftAv, 'smile');
           document.getElementById('avatarPreviewBgLabel').textContent = `🌍 ${bgMeta.label}`;
@@ -2377,7 +2587,7 @@
           r.readAsText(f);
         });
         document.getElementById('resetDemoBtn').addEventListener('click', () => {
-          state.data = createSampleData(); saveData(); initSidebarAndSelects(); renderView(); bkModal.classList.add('hidden'); bkModal.classList.remove('flex'); toast('サンプルデータに戻しました');
+          state.data = createSampleData(); saveData(); initSidebarAndSelects(); renderView(); bkModal.classList.add('hidden'); bkModal.classList.remove('flex'); toast('初期状態にリセットしました');
         });
 
         // Category Manager Modal
@@ -2492,7 +2702,7 @@
 
         // Personalize / Onboarding Modal
         const setupModal = document.getElementById('setupModal');
-        let selectedPresetId = 'student';
+        let selectedPresetId = 'simple';
 
         function renderSetupPresets() {
           document.getElementById('setupPresetGrid').innerHTML = LIFESTYLE_PRESETS.map(p => {
@@ -2545,7 +2755,6 @@
           toast(`${state.data.userName || 'あなた'}専用のアプリに更新しました！`);
         });
 
-        // Show onboarding automatically on first visit
         if (!state.data.setupCompleted) {
           setTimeout(() => openSetupModal(true), 250);
         }
