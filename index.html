@@ -1411,9 +1411,32 @@
 
       function genShortId() {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        const arr = new Uint8Array(6);
+        if (window.crypto && window.crypto.getRandomValues) {
+          window.crypto.getRandomValues(arr);
+        } else {
+          for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+        }
         let out = 'DR-';
-        for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        for (let i = 0; i < arr.length; i++) out += chars[arr[i] % chars.length];
         return out;
+      }
+
+      function normalizeInviteId(raw) {
+        if (!raw || typeof raw !== 'string') return '';
+        // 全角英数字を半角に変換
+        let s = raw.replace(/[Ａ-Ｚａ-ｚ０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+        // 各種ダッシュ・長音・ハイフンを半角ハイフンに統一
+        s = s.replace(/[‐‑‒–—―ー−－]/g, '-');
+        // 空白類をすべて除去して大文字化
+        s = s.replace(/\s+/g, '').toUpperCase();
+        // 先頭に DR- が無くて4〜6文字の英数字なら補完
+        if (/^[A-Z0-9]{4,6}$/.test(s)) s = 'DR-' + s;
+        return s;
+      }
+
+      function isValidInviteId(id) {
+        return /^DR-[A-Z0-9]{4,6}$/.test(id);
       }
 
       // 汎用的な初期状態（個人情報を一切含まないクリーンなスタート）
@@ -1452,14 +1475,24 @@
       function loadData() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return createSampleData();
+          if (!raw) {
+            const initial = createSampleData();
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(initial)); } catch {}
+            return initial;
+          }
           const p = JSON.parse(raw);
           const mergedAv = p.avatar ? { ...defaultAvatar(), ...p.avatar } : defaultAvatar();
           if (!Array.isArray(mergedAv.accessories)) mergedAv.accessories = mergedAv.accessory && mergedAv.accessory !== 'none' ? [mergedAv.accessory] : [];
-          return {
+          let shortId = typeof p.shortId === 'string' ? normalizeInviteId(p.shortId) : '';
+          let regeneratedId = false;
+          if (!isValidInviteId(shortId) || shortId === 'DR-0000' || shortId === 'DR-000000') {
+            shortId = genShortId();
+            regeneratedId = true;
+          }
+          const loaded = {
             xp: typeof p.xp === 'number' ? p.xp : 0,
             userName: typeof p.userName === 'string' ? p.userName : '',
-            shortId: typeof p.shortId === 'string' && p.shortId.startsWith('DR-') ? p.shortId : genShortId(),
+            shortId,
             setupCompleted: Boolean(p.setupCompleted),
             publishRank: Boolean(p.publishRank),
             friends: Array.isArray(p.friends) ? p.friends : [],
@@ -1472,9 +1505,15 @@
             timeblocks: Array.isArray(p.timeblocks) ? p.timeblocks : [],
             reviews: p.reviews || {}
           };
+          if (regeneratedId) {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded)); } catch {}
+          }
+          return loaded;
         } catch (e) {
           console.error('loadData failed:', e);
-          return createSampleData();
+          const fallback = createSampleData();
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(fallback)); } catch {}
+          return fallback;
         }
       }
 
@@ -2535,9 +2574,9 @@
         document.getElementById('addFriendCodeForm').addEventListener('submit', e => {
           e.preventDefault();
           const input = document.getElementById('friendCodeInput');
-          const id = input.value.trim().toUpperCase();
-          if (!/^DR-[A-Z0-9]{4}$/.test(id)) {
-            toast('正しい招待ID（例: DR-A7K2）を入力してください');
+          const id = normalizeInviteId(input.value);
+          if (!isValidInviteId(id)) {
+            toast('正しい招待ID（例: DR-A7K2B9）を入力してください');
             return;
           }
           if (id === state.data.shortId) {
@@ -2548,7 +2587,7 @@
           if (!Array.isArray(state.data.followRequests)) state.data.followRequests = [];
 
           // クラウド上で既に公開プロフィールが見つかる場合は即時仲間＋リクエスト記録
-          const match = (state.publicProfiles || []).find(p => p.shortId === id);
+          const match = (state.publicProfiles || []).find(p => normalizeInviteId(p.shortId || '') === id);
           if (match) {
             let av = defaultAvatar();
             try { if (match.avatar) av = { ...defaultAvatar(), ...(typeof match.avatar === 'string' ? JSON.parse(match.avatar) : match.avatar) }; } catch {}
