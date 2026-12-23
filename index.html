@@ -2340,83 +2340,6 @@
         if (state.socialTab === 'chat') renderChatPanel();
       }
 
-      function decodeShareCode(code) {
-        const trimmed = String(code || '').trim();
-        if (!trimmed.startsWith('DR-')) return null;
-        try {
-          const bin = atob(trimmed.slice(3));
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          const obj = JSON.parse(new TextDecoder().decode(bytes));
-          if (!obj || typeof obj.n !== 'string') return null;
-          return {
-            id: 'fr_' + genId(),
-            userName: obj.n.slice(0, 20),
-            rank: (obj.r && RANK_META[obj.r]) ? obj.r : 'none',
-            avatar: obj.a ? { ...defaultAvatar(), ...obj.a } : defaultAvatar(),
-            source: 'code'
-          };
-        } catch {
-          return null;
-        }
-      }
-
-      function renderFriends() {
-        const r = state.data.reviews[state.currentDate];
-        const myRank = (r && r.rank && RANK_META[r.rank]) ? r.rank : 'none';
-        document.getElementById('myShareAvatar').innerHTML = buildAvatarSvg(state.data.avatar, myRank === 'S' ? 'happy' : 'smile');
-        document.getElementById('myShareName').textContent = state.data.userName || 'あなた';
-        const myBadge = document.getElementById('myShareRank');
-        myBadge.className = 'px-2.5 py-0.5 rounded-lg text-[11px] font-black ' + (myRank !== 'none' ? RANK_META[myRank].cls : 'rank-none');
-        myBadge.textContent = myRank !== 'none' ? `${myRank} ランク` : '未決定';
-        document.getElementById('publishRankToggle').checked = Boolean(state.data.publishRank);
-
-        const list = [];
-        // Cloud-shared public profiles (exclude self)
-        (state.publicProfiles || []).forEach(p => {
-          if (state.myUid && p.userId === state.myUid) return;
-          let av = defaultAvatar();
-          try { if (p.avatar) av = { ...defaultAvatar(), ...(typeof p.avatar === 'string' ? JSON.parse(p.avatar) : p.avatar) }; } catch {}
-          list.push({
-            id: p.userId,
-            userName: p.userName || '冒険者',
-            rank: (p.rank && RANK_META[p.rank]) ? p.rank : 'none',
-            avatar: av,
-            source: 'cloud'
-          });
-        });
-        // Manually added friends via share code
-        (state.data.friends || []).forEach(f => {
-          list.push({
-            id: f.id,
-            userName: f.userName || '冒険者',
-            rank: (f.rank && RANK_META[f.rank]) ? f.rank : 'none',
-            avatar: f.avatar ? { ...defaultAvatar(), ...f.avatar } : defaultAvatar(),
-            source: 'code'
-          });
-        });
-
-        const grid = document.getElementById('friendsGrid');
-        if (!list.length) {
-          grid.innerHTML = `<div class="col-span-full paper-card rounded-2xl p-8 text-center text-sm text-ink-500 font-hand">まだ仲間が登録されていません。上の「共有コードをコピー」を友達に送り、相手のコードを追加してみましょう！</div>`;
-          return;
-        }
-
-        grid.innerHTML = list.map(item => {
-          const meta = item.rank !== 'none' ? RANK_META[item.rank] : null;
-          return `
-            <div class="paper-card rounded-3xl p-4 flex flex-col items-center text-center relative">
-              ${item.source === 'code' ? `<button type="button" data-del-friend="${item.id}" title="削除" class="absolute top-2.5 right-2.5 text-ink-300 hover:text-rose-600 text-xs font-bold px-1.5 py-0.5">✕</button>` : ''}
-              <div class="w-20 h-20 mb-2">${buildAvatarSvg(item.avatar, item.rank === 'S' ? 'happy' : 'smile')}</div>
-              <div class="text-sm font-extrabold text-ink-900 truncate max-w-full">${escapeHtml(item.userName)}</div>
-              <div class="mt-2 px-3 py-1 rounded-xl text-xs font-black ${meta ? meta.cls : 'rank-none'}">
-                ${meta ? `${meta.label} ランク` : '未決定'}
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
       // ================= EVENTS =================
       function openTbModal(defaults = {}) {
         document.getElementById('tbTitle').value = defaults.title || '';
@@ -2706,45 +2629,6 @@
           gcModal.classList.add('hidden'); gcModal.classList.remove('flex');
           renderFriends();
           toast(`グループ「${name}」を作成しました！`);
-        });
-
-        document.getElementById('publishRankToggle').addEventListener('change', e => {
-          state.data.publishRank = e.target.checked;
-          saveData();
-          toast(e.target.checked ? '名前・ランク・アイコンを公開しました' : '公開をオフにしました');
-        });
-
-        document.getElementById('copyShareCodeBtn').addEventListener('click', () => {
-          const code = encodeShareCode();
-          const ta = document.createElement('textarea');
-          ta.value = code;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          try {
-            document.execCommand('copy');
-            toast('共有コードをコピーしました！友達に送ってください');
-          } catch {
-            toast('コピーに失敗しました');
-          }
-          document.body.removeChild(ta);
-        });
-
-        document.getElementById('addFriendCodeForm').addEventListener('submit', e => {
-          e.preventDefault();
-          const input = document.getElementById('friendCodeInput');
-          const parsed = decodeShareCode(input.value);
-          if (!parsed) {
-            toast('正しい共有コード（DR-...）を入力してください');
-            return;
-          }
-          if (!Array.isArray(state.data.friends)) state.data.friends = [];
-          state.data.friends.push(parsed);
-          input.value = '';
-          saveData();
-          renderFriends();
-          toast(`${parsed.userName}さんを仲間ボードに追加しました！`);
         });
 
         const setDate = d => { if (d) { state.currentDate = d; renderView(); } };
