@@ -587,8 +587,11 @@
                 <span id="myShareName" class="text-sm font-extrabold text-ink-900 truncate">あなた</span>
                 <span id="myShareRank" class="px-2 py-0.5 rounded-lg text-[10px] font-black rank-none">未決定</span>
               </div>
-              <p class="text-[11px] text-ink-500 mt-1">あなたをボードに公開する設定：</p>
-              <label class="mt-1 inline-flex items-center gap-1.5 cursor-pointer text-xs font-bold text-ink-700 select-none">
+              <div class="mt-1 flex items-center gap-1.5">
+                <span class="text-[10px] font-bold text-ink-500">あなたの招待ID:</span>
+                <code id="myShortIdBadge" class="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-black tracking-wider">DR-0000</code>
+              </div>
+              <label class="mt-1.5 inline-flex items-center gap-1.5 cursor-pointer text-xs font-bold text-ink-700 select-none">
                 <input id="publishRankToggle" type="checkbox" class="w-4 h-4 accent-amber-500 rounded">
                 <span>名前・ランク・アイコンを仲間に公開する</span>
               </label>
@@ -596,25 +599,74 @@
           </div>
           <div class="flex flex-col sm:items-end gap-1.5 shrink-0 w-full sm:w-auto">
             <button id="copyShareCodeBtn" type="button" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow border-b-2 border-indigo-800 transition">
-              共有コードをコピー
+              招待IDをコピー
             </button>
-            <span class="text-[10px] text-ink-500 text-center sm:text-right">※LINE等で送って相手に追加してもらえます</span>
+            <span class="text-[10px] text-ink-500 text-center sm:text-right">短いIDを相手に伝えるだけ！</span>
           </div>
         </div>
 
-        <!-- Add Friend by Share Code (Works everywhere including Vercel!) -->
-        <div class="paper-card rounded-2xl p-4">
+        <!-- Follow Request Sender -->
+        <div class="paper-card rounded-2xl p-4 space-y-3">
           <form id="addFriendCodeForm" class="flex flex-col sm:flex-row gap-2.5">
-            <input id="friendCodeInput" type="text" placeholder="友達の共有コード（DR-...）を貼り付けて追加" class="flex-1 px-4 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-xs sm:text-sm">
+            <input id="friendCodeInput" type="text" placeholder="相手の招待ID（例: DR-A7K2）を入力してリクエスト送信" class="flex-1 px-4 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-indigo-400 text-xs sm:text-sm uppercase">
             <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-sm border-b-2 border-emerald-800 transition whitespace-nowrap">
-              ＋ 仲間を追加
+              リクエスト送信
             </button>
           </form>
+
+          <!-- Incoming / Outgoing Requests -->
+          <div id="followRequestsArea" class="hidden border-t border-cream-200 pt-3 space-y-2">
+            <div class="text-xs font-extrabold text-ink-700">フォローリクエスト</div>
+            <div id="followRequestsList" class="space-y-2"></div>
+          </div>
         </div>
 
-        <!-- Friends Grid (Name, Rank, Icon ONLY) -->
-        <div id="friendsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-          <!-- Populated by JS -->
+        <!-- Sub-tabs: Rank Board / Direct & Group Chat -->
+        <div class="flex items-center gap-2 border-b border-cream-300 pb-2">
+          <button type="button" data-social-tab="board" class="social-tab-btn px-4 py-1.5 rounded-xl text-xs font-extrabold transition bg-amber-500 text-white shadow-sm">
+            🏆 ランクボード
+          </button>
+          <button type="button" data-social-tab="chat" class="social-tab-btn px-4 py-1.5 rounded-xl text-xs font-extrabold transition bg-white text-ink-700 border border-cream-300 hover:bg-cream-100">
+            💬 チャット・グループ
+          </button>
+        </div>
+
+        <!-- Social Panel 1: Rank Board -->
+        <div id="socialPanelBoard">
+          <div id="friendsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Social Panel 2: Direct & Group Chat -->
+        <div id="socialPanelChat" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+          <!-- Room List -->
+          <div class="paper-card rounded-2xl overflow-hidden">
+            <div class="px-3.5 py-2.5 bg-cream-100 border-b border-cream-300 flex items-center justify-between">
+              <span class="text-xs font-extrabold text-ink-700">トーク一覧</span>
+              <button id="openGroupChatModalBtn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold transition">
+                ＋ グループ作成
+              </button>
+            </div>
+            <div id="chatRoomList" class="divide-y divide-cream-200 max-h-[420px] overflow-y-auto">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Active Chat Window -->
+          <div class="md:col-span-2 paper-card rounded-2xl flex flex-col h-[460px] overflow-hidden">
+            <div class="px-4 py-2.5 bg-cream-100 border-b border-cream-300 flex items-center justify-between">
+              <div id="activeChatHeader" class="text-xs font-extrabold text-ink-900">トークを選択してください</div>
+              <span id="activeChatMembers" class="text-[10px] font-bold text-ink-500"></span>
+            </div>
+            <div id="chatMessagesArea" class="flex-1 overflow-y-auto p-4 space-y-2.5 bg-cream-50/50">
+              <div class="text-center text-xs text-ink-500 font-hand mt-12">左のリストから仲間やグループを選ぶとチャットできます。</div>
+            </div>
+            <form id="chatSendForm" class="p-3 bg-white border-t border-cream-300 flex gap-2">
+              <input id="chatMessageInput" type="text" placeholder="メッセージを入力..." class="flex-1 px-3.5 py-2 rounded-xl bg-cream-50 border border-cream-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+              <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition">送信</button>
+            </form>
+          </div>
         </div>
       </section>
     </main>
@@ -780,26 +832,47 @@
   <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink-900/50 backdrop-blur-sm p-4">
     <div class="paper-card rounded-3xl max-w-md w-full p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-ink-900">データの同期・保存 / 復元</h3>
+        <h3 class="text-base font-extrabold text-ink-900">データのバックアップ・復元</h3>
         <button id="closeBackupModal" type="button" class="text-ink-500 hover:text-ink-900 font-bold p-1">✕</button>
       </div>
-      <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-900 space-y-1">
-        <div class="font-extrabold flex items-center gap-1.5">
-          <span>☁️</span> クラウド自動同期（スマホ・PC対応）
-        </div>
-        <p class="text-[11px] opacity-90">このブラウザから行われた変更は自動的に保存されます。別の端末へデータを移したい場合は、下のJSONエクスポート／インポートをご利用ください。</p>
-      </div>
-      <p class="text-xs text-ink-500 leading-relaxed">
-        万が一のバックアップ用に、JSONファイルとして書き出し・読み込みもできます。
-      </p>
-      <div class="space-y-2.5">
-        <button id="exportJsonBtn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition">JSONをエクスポート</button>
-        <label class="w-full py-2.5 rounded-xl bg-white hover:bg-cream-100 border border-cream-300 text-ink-900 text-sm font-bold transition flex items-center justify-center cursor-pointer">
-          JSONからインポート
-          <input id="importJsonInput" type="file" accept=".json" class="hidden">
+      <div class="space-y-3">
+        <p class="text-xs text-ink-500">タスク・時間ブロック・カテゴリ・ランク履歴・アバター設定をJSONファイルとして保存・復元できます。</p>
+        <button id="exportJsonBtn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow border-b-2 border-indigo-800 transition">
+          📥 JSONバックアップを書き出す
+        </button>
+        <label class="block w-full py-2.5 rounded-xl bg-white hover:bg-cream-100 border border-cream-300 text-ink-700 text-xs font-extrabold text-center cursor-pointer transition">
+          📤 JSONバックアップから復元する
+          <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden">
         </label>
-        <button id="resetDemoBtn" type="button" class="w-full py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-bold transition">データを初期状態にリセットする</button>
+        <div class="pt-2 border-t border-cream-200">
+          <button id="resetDemoBtn" type="button" class="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 text-xs font-bold transition">
+            ⚠️ すべてのデータを初期状態にリセット
+          </button>
+        </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CREATE GROUP CHAT ================= -->
+  <div id="groupChatModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink-900/55 backdrop-blur-sm p-4">
+    <div class="paper-card rounded-3xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-ink-900">グループチャットを作成</h3>
+        <button id="closeGroupChatModal" type="button" class="text-ink-500 hover:text-ink-900 font-bold p-1">✕</button>
+      </div>
+      <form id="groupChatForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-ink-700 mb-1">グループ名</label>
+          <input id="groupChatNameInput" type="text" required placeholder="例：朝活チーム、卒論がんばる会" class="w-full px-3.5 py-2 rounded-xl bg-white border border-cream-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-ink-700 mb-1.5">参加メンバーを選択</label>
+          <div id="groupChatMemberChoices" class="space-y-1.5 max-h-40 overflow-y-auto border border-cream-200 rounded-xl p-2 bg-white"></div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow border-b-2 border-indigo-800 transition">
+          グループを作成
+        </button>
+      </form>
     </div>
   </div>
 
@@ -1304,31 +1377,43 @@
         return cats.find(c => c.id === id) || cats[0];
       }
 
-      function timeToMin(t) {
-        if (!t) return 0;
-        const [h, m] = t.split(':').map(Number);
-        return h * 60 + m;
-      }
-
-      function escapeHtml(s) {
-        return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-      }
-
       function defaultAvatar() {
         return {
-          species: 'human_f',
-          hairStyle: 'bob',
+          species: 'human_m',
+          hairStyle: 'short',
           hairColor: '#3d2c24',
           skinTone: '#fde0c4',
           eyeShape: 'round',
           eyeColor: '#3a2a22',
-          eyelashes: true,
+          eyelashes: false,
           browStyle: 'natural',
           mouthStyle: 'smile',
-          outfitStyle: 'cardigan',
+          outfitStyle: 'jacket',
           outfitColor: '#4338ca',
-          accessories: ['glasses', 'coffee'],
+          accessories: []
         };
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function timeToMin(t) {
+        if (!t || typeof t !== 'string') return 0;
+        const [h, m] = t.split(':').map(Number);
+        return (h || 0) * 60 + (m || 0);
+      }
+
+      function genShortId() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = 'DR-';
+        for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
       }
 
       // 汎用的な初期状態（個人情報を一切含まないクリーンなスタート）
@@ -1336,9 +1421,12 @@
         return {
           xp: 0,
           userName: '',
+          shortId: genShortId(),
           setupCompleted: false,
           publishRank: false,
           friends: [],
+          followRequests: [], // { id, fromId, fromName, fromRank, fromAvatar, status: 'pending' }
+          chatRooms: [],      // { id, name, type: 'dm'|'group', members: [], messages: [{ id, senderId, senderName, text, ts }] }
           avatar: defaultAvatar(),
           bgOverrideId: null,
           categories: defaultCategories(),
@@ -1354,6 +1442,8 @@
         activeCategory: 'focus',
         todayCatFilter: 'all',
         draftRank: null,
+        socialTab: 'board', // board | chat
+        activeChatRoomId: null,
         publicProfiles: [],
         myUid: null,
         data: loadData()
@@ -1369,9 +1459,12 @@
           return {
             xp: typeof p.xp === 'number' ? p.xp : 0,
             userName: typeof p.userName === 'string' ? p.userName : '',
+            shortId: typeof p.shortId === 'string' && p.shortId.startsWith('DR-') ? p.shortId : genShortId(),
             setupCompleted: Boolean(p.setupCompleted),
             publishRank: Boolean(p.publishRank),
             friends: Array.isArray(p.friends) ? p.friends : [],
+            followRequests: Array.isArray(p.followRequests) ? p.followRequests : [],
+            chatRooms: Array.isArray(p.chatRooms) ? p.chatRooms : [],
             avatar: mergedAv,
             bgOverrideId: p.bgOverrideId || null,
             categories: Array.isArray(p.categories) && p.categories.length ? p.categories : defaultCategories(),
@@ -1379,13 +1472,15 @@
             timeblocks: Array.isArray(p.timeblocks) ? p.timeblocks : [],
             reviews: p.reviews || {}
           };
-        } catch {
+        } catch (e) {
+          console.error('loadData failed:', e);
           return createSampleData();
         }
       }
 
       function saveData() {
         try {
+          if (!state.data.shortId) state.data.shortId = genShortId();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
           if (typeof window.__dayrankCloudSave === 'function') {
             window.__dayrankCloudSave(state.data);
@@ -1393,6 +1488,7 @@
           if (typeof window.__dayrankPublishProfile === 'function') {
             const r = state.data.reviews[state.currentDate];
             window.__dayrankPublishProfile({
+              shortId: state.data.shortId,
               userName: state.data.userName || '冒険者',
               rank: (r && r.rank) ? r.rank : 'none',
               avatar: state.data.avatar
@@ -1402,6 +1498,12 @@
           console.error('Failed to save data:', e);
         }
       }
+
+      // ページを閉じる・切り替える直前にも確実にローカル保存する（別ユーザーでのデータ消失防止）
+      window.addEventListener('pagehide', () => saveData());
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') saveData();
+      });
 
       window.__dayrankApplyPublicProfiles = (profiles, uid) => {
         state.publicProfiles = Array.isArray(profiles) ? profiles : [];
@@ -1416,9 +1518,12 @@
         state.data = {
           xp: typeof remoteData.xp === 'number' ? remoteData.xp : 0,
           userName: typeof remoteData.userName === 'string' ? remoteData.userName : '',
+          shortId: typeof remoteData.shortId === 'string' ? remoteData.shortId : (state.data.shortId || genShortId()),
           setupCompleted: Boolean(remoteData.setupCompleted),
           publishRank: Boolean(remoteData.publishRank),
           friends: Array.isArray(remoteData.friends) ? remoteData.friends : [],
+          followRequests: Array.isArray(remoteData.followRequests) ? remoteData.followRequests : [],
+          chatRooms: Array.isArray(remoteData.chatRooms) ? remoteData.chatRooms : [],
           avatar: mergedAv,
           bgOverrideId: remoteData.bgOverrideId || null,
           categories: Array.isArray(remoteData.categories) && remoteData.categories.length ? remoteData.categories : defaultCategories(),
@@ -1426,6 +1531,7 @@
           timeblocks: Array.isArray(remoteData.timeblocks) ? remoteData.timeblocks : [],
           reviews: remoteData.reviews || {}
         };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); } catch {}
         initSidebarAndSelects();
         renderView();
       };
@@ -2062,16 +2168,176 @@
       }
 
       function encodeShareCode() {
+        return state.data.shortId || genShortId();
+      }
+
+      function getFriendListMerged() {
+        const list = [];
+        (state.publicProfiles || []).forEach(p => {
+          if (state.myUid && p.userId === state.myUid) return;
+          let av = defaultAvatar();
+          try { if (p.avatar) av = { ...defaultAvatar(), ...(typeof p.avatar === 'string' ? JSON.parse(p.avatar) : p.avatar) }; } catch {}
+          list.push({
+            id: p.shortId || p.userId,
+            userName: p.userName || '冒険者',
+            rank: (p.rank && RANK_META[p.rank]) ? p.rank : 'none',
+            avatar: av,
+            source: 'cloud'
+          });
+        });
+        (state.data.friends || []).forEach(f => {
+          if (!list.some(x => x.id === f.id)) {
+            list.push({
+              id: f.id,
+              userName: f.userName || '冒険者',
+              rank: (f.rank && RANK_META[f.rank]) ? f.rank : 'none',
+              avatar: f.avatar ? { ...defaultAvatar(), ...f.avatar } : defaultAvatar(),
+              source: 'code'
+            });
+          }
+        });
+        return list;
+      }
+
+      function ensureDmRoom(friend) {
+        if (!Array.isArray(state.data.chatRooms)) state.data.chatRooms = [];
+        let room = state.data.chatRooms.find(r => r.type === 'dm' && r.targetId === friend.id);
+        if (!room) {
+          room = {
+            id: 'dm_' + friend.id,
+            targetId: friend.id,
+            name: friend.userName,
+            type: 'dm',
+            members: [state.data.shortId, friend.id],
+            messages: []
+          };
+          state.data.chatRooms.push(room);
+          saveData();
+        }
+        return room;
+      }
+
+      function renderChatPanel() {
+        const rooms = Array.isArray(state.data.chatRooms) ? state.data.chatRooms : [];
+        const listEl = document.getElementById('chatRoomList');
+        if (!rooms.length) {
+          listEl.innerHTML = `<div class="p-4 text-center text-[11px] text-ink-500 font-hand">まだトークがありません。ランクボードから「チャット」を押すか、グループを作成してください。</div>`;
+        } else {
+          listEl.innerHTML = rooms.map(rm => {
+            const active = rm.id === state.activeChatRoomId;
+            const last = (rm.messages && rm.messages.length) ? rm.messages[rm.messages.length - 1].text : 'メッセージはまだありません';
+            return `
+              <button type="button" data-open-room="${rm.id}" class="w-full text-left px-3.5 py-2.5 transition ${active ? 'bg-indigo-50 border-l-4 border-indigo-600' : 'hover:bg-cream-50'}">
+                <div class="flex items-center gap-1.5 text-xs font-extrabold text-ink-900 truncate">
+                  <span>${rm.type === 'group' ? '👥' : '💬'}</span>
+                  <span class="truncate">${escapeHtml(rm.name)}</span>
+                </div>
+                <div class="text-[10px] text-ink-500 truncate mt-0.5">${escapeHtml(last)}</div>
+              </button>
+            `;
+          }).join('');
+        }
+
+        const activeRoom = rooms.find(r => r.id === state.activeChatRoomId);
+        const headerEl = document.getElementById('activeChatHeader');
+        const memEl = document.getElementById('activeChatMembers');
+        const msgArea = document.getElementById('chatMessagesArea');
+
+        if (!activeRoom) {
+          headerEl.textContent = 'トークを選択してください';
+          memEl.textContent = '';
+          msgArea.innerHTML = `<div class="text-center text-xs text-ink-500 font-hand mt-12">左のリストから仲間やグループを選ぶとチャットできます。</div>`;
+          return;
+        }
+
+        headerEl.textContent = `${activeRoom.type === 'group' ? '👥 ' : '💬 '}${activeRoom.name}`;
+        memEl.textContent = `${(activeRoom.members || []).length}人`;
+
+        const msgs = activeRoom.messages || [];
+        msgArea.innerHTML = msgs.length
+          ? msgs.map(m => {
+              const isMe = m.senderId === state.data.shortId;
+              return `
+                <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+                  <span class="text-[9px] font-bold text-ink-500 mb-0.5">${escapeHtml(isMe ? 'あなた' : m.senderName)}</span>
+                  <div class="max-w-[78%] px-3.5 py-2 rounded-2xl text-xs font-bold shadow-sm ${isMe ? 'bg-indigo-600 text-white rounded-tr-sm' : 'bg-white border border-cream-300 text-ink-900 rounded-tl-sm'}">
+                    ${escapeHtml(m.text)}
+                  </div>
+                </div>
+              `;
+            }).join('')
+          : `<div class="text-center text-xs text-ink-500 font-hand mt-12">最初のメッセージを送ってみましょう！</div>`;
+        msgArea.scrollTop = msgArea.scrollHeight;
+      }
+
+      function renderFriends() {
+        if (!state.data.shortId) { state.data.shortId = genShortId(); saveData(); }
         const r = state.data.reviews[state.currentDate];
-        const payload = {
-          n: (state.data.userName || '冒険者').slice(0, 20),
-          r: (r && r.rank && RANK_META[r.rank]) ? r.rank : 'none',
-          a: state.data.avatar
-        };
-        const bytes = new TextEncoder().encode(JSON.stringify(payload));
-        let bin = '';
-        bytes.forEach(b => { bin += String.fromCharCode(b); });
-        return 'DR-' + btoa(bin);
+        const myRank = (r && r.rank && RANK_META[r.rank]) ? r.rank : 'none';
+        document.getElementById('myShareAvatar').innerHTML = buildAvatarSvg(state.data.avatar, myRank === 'S' ? 'happy' : 'smile');
+        document.getElementById('myShareName').textContent = state.data.userName || 'あなた';
+        document.getElementById('myShortIdBadge').textContent = state.data.shortId;
+        const myBadge = document.getElementById('myShareRank');
+        myBadge.className = 'px-2.5 py-0.5 rounded-lg text-[11px] font-black ' + (myRank !== 'none' ? RANK_META[myRank].cls : 'rank-none');
+        myBadge.textContent = myRank !== 'none' ? `${myRank} ランク` : '未決定';
+        document.getElementById('publishRankToggle').checked = Boolean(state.data.publishRank);
+
+        // Follow requests area
+        const reqs = (state.data.followRequests || []).filter(x => x.status === 'pending');
+        const reqArea = document.getElementById('followRequestsArea');
+        const reqList = document.getElementById('followRequestsList');
+        if (reqs.length) {
+          reqArea.classList.remove('hidden');
+          reqList.innerHTML = reqs.map(q => `
+            <div class="flex items-center justify-between gap-2 bg-cream-50 border border-cream-200 rounded-xl px-3 py-2">
+              <div class="text-xs font-bold text-ink-900 truncate">
+                <span class="text-indigo-700 font-black">${escapeHtml(q.fromId)}</span>
+                <span class="ml-1">${escapeHtml(q.fromName || '冒険者')}</span>
+                <span class="ml-1 text-[10px] text-ink-500">(${q.direction === 'out' ? '承認待ち' : 'リクエスト受信'})</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                ${q.direction === 'in' ? `<button type="button" data-accept-req="${q.id}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-extrabold">承認</button>` : ''}
+                <button type="button" data-reject-req="${q.id}" class="px-2 py-1 rounded-lg bg-white border border-cream-300 text-ink-500 text-[10px] font-bold">取消</button>
+              </div>
+            </div>
+          `).join('');
+        } else {
+          reqArea.classList.add('hidden');
+        }
+
+        // Sub-tabs
+        document.querySelectorAll('.social-tab-btn').forEach(btn => {
+          const on = btn.dataset.socialTab === state.socialTab;
+          btn.className = 'social-tab-btn px-4 py-1.5 rounded-xl text-xs font-extrabold transition ' +
+            (on ? 'bg-amber-500 text-white shadow-sm' : 'bg-white text-ink-700 border border-cream-300 hover:bg-cream-100');
+        });
+        document.getElementById('socialPanelBoard').classList.toggle('hidden', state.socialTab !== 'board');
+        document.getElementById('socialPanelChat').classList.toggle('hidden', state.socialTab !== 'chat');
+
+        const list = getFriendListMerged();
+        const grid = document.getElementById('friendsGrid');
+        if (!list.length) {
+          grid.innerHTML = `<div class="col-span-full paper-card rounded-2xl p-8 text-center text-sm text-ink-500 font-hand">まだ仲間が登録されていません。上の「招待IDをコピー」を友達に送り、フォローリクエストを送り合いましょう！</div>`;
+        } else {
+          grid.innerHTML = list.map(item => {
+            const meta = item.rank !== 'none' ? RANK_META[item.rank] : null;
+            return `
+              <div class="paper-card rounded-3xl p-4 flex flex-col items-center text-center relative">
+                ${item.source === 'code' ? `<button type="button" data-del-friend="${item.id}" title="削除" class="absolute top-2.5 right-2.5 text-ink-300 hover:text-rose-600 text-xs font-bold px-1.5 py-0.5">✕</button>` : ''}
+                <div class="w-20 h-20 mb-2">${buildAvatarSvg(item.avatar, item.rank === 'S' ? 'happy' : 'smile')}</div>
+                <div class="text-sm font-extrabold text-ink-900 truncate max-w-full">${escapeHtml(item.userName)}</div>
+                <div class="mt-1.5 px-3 py-1 rounded-xl text-xs font-black ${meta ? meta.cls : 'rank-none'}">
+                  ${meta ? `${meta.label} ランク` : '未決定'}
+                </div>
+                <button type="button" data-start-dm="${item.id}" class="mt-2.5 px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[10px] font-extrabold transition">
+                  💬 チャット
+                </button>
+              </div>
+            `;
+          }).join('');
+        }
+
+        if (state.socialTab === 'chat') renderChatPanel();
       }
 
       function decodeShareCode(code) {
@@ -2262,6 +2528,184 @@
             toast('仲間をリストから削除しました');
             return;
           }
+
+          const socialTab = e.target.closest('[data-social-tab]');
+          if (socialTab) {
+            state.socialTab = socialTab.dataset.socialTab;
+            renderFriends();
+            return;
+          }
+
+          const startDm = e.target.closest('[data-start-dm]');
+          if (startDm) {
+            const f = getFriendListMerged().find(x => x.id === startDm.dataset.startDm);
+            if (f) {
+              const room = ensureDmRoom(f);
+              state.activeChatRoomId = room.id;
+              state.socialTab = 'chat';
+              renderFriends();
+            }
+            return;
+          }
+
+          const openRoom = e.target.closest('[data-open-room]');
+          if (openRoom) {
+            state.activeChatRoomId = openRoom.dataset.openRoom;
+            renderChatPanel();
+            return;
+          }
+
+          const acceptReq = e.target.closest('[data-accept-req]');
+          if (acceptReq) {
+            const req = (state.data.followRequests || []).find(q => q.id === acceptReq.dataset.acceptReq);
+            if (req) {
+              req.status = 'accepted';
+              if (!Array.isArray(state.data.friends)) state.data.friends = [];
+              if (!state.data.friends.some(f => f.id === req.fromId)) {
+                state.data.friends.push({
+                  id: req.fromId,
+                  userName: req.fromName || '冒険者',
+                  rank: req.fromRank || 'none',
+                  avatar: req.fromAvatar || defaultAvatar()
+                });
+              }
+              saveData();
+              renderFriends();
+              toast(`${req.fromName}さんと仲間になりました！`);
+            }
+            return;
+          }
+
+          const rejectReq = e.target.closest('[data-reject-req]');
+          if (rejectReq) {
+            state.data.followRequests = (state.data.followRequests || []).filter(q => q.id !== rejectReq.dataset.rejectReq);
+            saveData();
+            renderFriends();
+            toast('リクエストを解除しました');
+            return;
+          }
+        });
+
+        document.getElementById('publishRankToggle').addEventListener('change', e => {
+          state.data.publishRank = e.target.checked;
+          saveData();
+          toast(e.target.checked ? '名前・ランク・アイコンを公開しました' : '公開をオフにしました');
+        });
+
+        document.getElementById('copyShareCodeBtn').addEventListener('click', () => {
+          const code = encodeShareCode();
+          const ta = document.createElement('textarea');
+          ta.value = code;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            toast(`招待ID「${code}」をコピーしました！`);
+          } catch {
+            toast('コピーに失敗しました');
+          }
+          document.body.removeChild(ta);
+        });
+
+        document.getElementById('addFriendCodeForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const input = document.getElementById('friendCodeInput');
+          const id = input.value.trim().toUpperCase();
+          if (!/^DR-[A-Z0-9]{4}$/.test(id)) {
+            toast('正しい招待ID（例: DR-A7K2）を入力してください');
+            return;
+          }
+          if (id === state.data.shortId) {
+            toast('自分のIDにはリクエストを送れません');
+            return;
+          }
+          if (!Array.isArray(state.data.friends)) state.data.friends = [];
+          if (!Array.isArray(state.data.followRequests)) state.data.followRequests = [];
+
+          // クラウド上で既に公開プロフィールが見つかる場合は即時仲間＋リクエスト記録
+          const match = (state.publicProfiles || []).find(p => p.shortId === id);
+          if (match) {
+            let av = defaultAvatar();
+            try { if (match.avatar) av = { ...defaultAvatar(), ...(typeof match.avatar === 'string' ? JSON.parse(match.avatar) : match.avatar) }; } catch {}
+            if (!state.data.friends.some(f => f.id === id)) {
+              state.data.friends.push({ id, userName: match.userName || '冒険者', rank: match.rank || 'none', avatar: av });
+            }
+            toast(`${match.userName || id}さんと仲間になりました！`);
+          } else {
+            state.data.followRequests.push({
+              id: genId(),
+              fromId: id,
+              fromName: `ユーザー(${id})`,
+              direction: 'out',
+              status: 'pending'
+            });
+            toast(`${id} にフォローリクエストを送信しました！`);
+          }
+          input.value = '';
+          saveData();
+          renderFriends();
+        });
+
+        // Chat Send
+        document.getElementById('chatSendForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const input = document.getElementById('chatMessageInput');
+          const text = input.value.trim();
+          if (!text) return;
+          const room = (state.data.chatRooms || []).find(r => r.id === state.activeChatRoomId);
+          if (!room) { toast('先にトークを選択してください'); return; }
+          if (!Array.isArray(room.messages)) room.messages = [];
+          room.messages.push({
+            id: genId(),
+            senderId: state.data.shortId,
+            senderName: state.data.userName || 'あなた',
+            text,
+            ts: Date.now()
+          });
+          input.value = '';
+          saveData();
+          renderChatPanel();
+        });
+
+        // Group Chat Modal
+        const gcModal = document.getElementById('groupChatModal');
+        document.getElementById('openGroupChatModalBtn').addEventListener('click', () => {
+          const friends = getFriendListMerged();
+          document.getElementById('groupChatNameInput').value = '';
+          document.getElementById('groupChatMemberChoices').innerHTML = friends.length
+            ? friends.map(f => `
+                <label class="flex items-center gap-2 text-xs font-bold text-ink-700 cursor-pointer">
+                  <input type="checkbox" value="${f.id}" class="gc-member-cb w-4 h-4 accent-indigo-600 rounded">
+                  <span>${escapeHtml(f.userName)} (${f.id})</span>
+                </label>`).join('')
+            : `<div class="text-[11px] text-ink-500 font-hand p-1">仲間がまだいません（自分だけでも作成できます）</div>`;
+          gcModal.classList.remove('hidden'); gcModal.classList.add('flex');
+        });
+        document.getElementById('closeGroupChatModal').addEventListener('click', () => {
+          gcModal.classList.add('hidden'); gcModal.classList.remove('flex');
+        });
+        document.getElementById('groupChatForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const name = document.getElementById('groupChatNameInput').value.trim();
+          if (!name) return;
+          const checked = Array.from(document.querySelectorAll('.gc-member-cb:checked')).map(cb => cb.value);
+          const room = {
+            id: 'grp_' + genId(),
+            name,
+            type: 'group',
+            members: [state.data.shortId, ...checked],
+            messages: []
+          };
+          if (!Array.isArray(state.data.chatRooms)) state.data.chatRooms = [];
+          state.data.chatRooms.push(room);
+          state.activeChatRoomId = room.id;
+          state.socialTab = 'chat';
+          saveData();
+          gcModal.classList.add('hidden'); gcModal.classList.remove('flex');
+          renderFriends();
+          toast(`グループ「${name}」を作成しました！`);
         });
 
         document.getElementById('publishRankToggle').addEventListener('change', e => {
